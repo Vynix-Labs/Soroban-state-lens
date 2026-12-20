@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { MAX_WATCHLIST_LABEL_LENGTH } from '../../../store/types'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 
@@ -24,6 +26,8 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const setWatchlistLabel = useLensStore((state) => state.setWatchlistLabel)
+  const [labelDrafts, setLabelDrafts] = useState<Record<string, string | undefined>>({})
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -69,6 +73,11 @@ function WatchlistRoute() {
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
+                  {item.label ? (
+                    <div className="text-sm font-semibold text-white break-all">
+                      {item.label}
+                    </div>
+                  ) : null}
                   <div className="text-sm font-mono text-white break-all">
                     {item.keyPath}
                   </div>
@@ -78,6 +87,32 @@ function WatchlistRoute() {
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    aria-label={`Label for ${item.keyPath}`}
+                    placeholder="Add a short label"
+                    maxLength={MAX_WATCHLIST_LABEL_LENGTH}
+                    value={labelDrafts[item.keyPath] ?? item.label ?? ''}
+                    onChange={(event) =>
+                      setLabelDrafts((drafts) => ({
+                        ...drafts,
+                        [item.keyPath]: event.target.value,
+                      }))
+                    }
+                    className="rounded border border-border-dark bg-transparent px-2 py-1 text-sm text-white"
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setWatchlistLabel(
+                        normalizedContractId,
+                        item.keyPath,
+                        labelDrafts[item.keyPath] ?? item.label ?? '',
+                      )
+                    }
+                  >
+                    Save label
+                  </Button>
                   <Button
                     variant="secondary"
                     size="sm"

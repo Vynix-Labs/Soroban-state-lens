@@ -44,6 +44,7 @@ import {
   DEFAULT_NETWORKS,
   DEFAULT_PREFERENCES,
   DEFAULT_SNAPSHOT_RETENTION_LIMIT,
+  normalizeWatchlistLabel,
 } from './types'
 
 import type { Node } from '../types/node'
@@ -856,7 +857,7 @@ const createWatchlistSlice = (
 ): WatchlistSlice => ({
   watchlist: {},
 
-  addToWatchlist: (contractId: string, keyPath: string) => {
+  addToWatchlist: (contractId: string, keyPath: string, label?: string) => {
     let added = false
     set((state) => {
       const normalizedContractId = contractId.trim()
@@ -892,6 +893,9 @@ const createWatchlistSlice = (
                 contractId: normalizedContractId,
                 keyPath: normalizedKeyPath,
                 timestamp: Date.now(),
+                ...(normalizeWatchlistLabel(label) === undefined
+                  ? {}
+                  : { label: normalizeWatchlistLabel(label) }),
               },
             ],
           },
@@ -899,6 +903,38 @@ const createWatchlistSlice = (
       }
     })
     return added
+  },
+
+  setWatchlistLabel: (contractId: string, keyPath: string, label?: string) => {
+    let updated = false
+    set((state) => {
+      const normalizedContractId = contractId.trim()
+      const normalizedKeyPath = keyPath.trim()
+      const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)
+      const currentItems =
+        state.watchlist[networkId]?.[normalizedContractId] ?? []
+      if (!currentItems.some((item) => item.keyPath === normalizedKeyPath)) {
+        return state
+      }
+      updated = true
+      const normalizedLabel = normalizeWatchlistLabel(label)
+      return {
+        watchlist: {
+          ...state.watchlist,
+          [networkId]: {
+            ...state.watchlist[networkId],
+            [normalizedContractId]: currentItems.map((item) => {
+              if (item.keyPath !== normalizedKeyPath) return item
+              const { label: _previous, ...rest } = item
+              return normalizedLabel === undefined
+                ? rest
+                : { ...rest, label: normalizedLabel }
+            }),
+          },
+        },
+      }
+    })
+    return updated
   },
 
   removeFromWatchlist: (contractId: string, keyPath: string) =>

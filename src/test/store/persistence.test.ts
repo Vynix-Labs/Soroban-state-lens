@@ -244,6 +244,44 @@ describe('persistence', () => {
       expect(result.watchlist).toEqual({ testnet: watchlist })
     })
 
+    it('keeps a saved label on reload and loads legacy pins without one', () => {
+      const persistedState = {
+        networkConfig: { kind: 'preset', networkId: 'testnet' },
+        watchlist: {
+          C1: [
+            {
+              contractId: 'C1',
+              keyPath: 'counter',
+              timestamp: 2,
+              label: '  Main counter  ',
+            },
+            { contractId: 'C1', keyPath: 'legacy', timestamp: 1 },
+            {
+              contractId: 'C1',
+              keyPath: 'bad-label',
+              timestamp: 1,
+              label: 42,
+            },
+          ],
+        },
+      }
+      const result = mergeNetworkConfig(persistedState, currentState)
+      expect(result.watchlist).toEqual({
+        testnet: {
+          C1: [
+            {
+              contractId: 'C1',
+              keyPath: 'counter',
+              timestamp: 2,
+              label: 'Main counter',
+            },
+            { contractId: 'C1', keyPath: 'bad-label', timestamp: 1 },
+            { contractId: 'C1', keyPath: 'legacy', timestamp: 1 },
+          ],
+        },
+      })
+    })
+
     it('drops invalid watchlist entries on hydration without crashing', () => {
       const persistedState = {
         networkConfig: {
@@ -463,7 +501,11 @@ describe('persistence', () => {
     })
 
     it('keeps valid snapshot buckets separate for each network', () => {
-      const snapshot = (contractId: string, id: string, ledgerSequence: number) => ({
+      const snapshot = (
+        contractId: string,
+        id: string,
+        ledgerSequence: number,
+      ) => ({
         id,
         contractId,
         timestamp: 1,

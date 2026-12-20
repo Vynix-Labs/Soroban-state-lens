@@ -295,6 +295,28 @@ describe('lensStore', () => {
       expect(watchlist).toHaveLength(1)
       expect(watchlist[0].keyPath).toBe('/path/to/key')
     })
+
+    it('stores a trimmed, size-capped label and can rename or clear it', () => {
+      const { addToWatchlist, setWatchlistLabel, getWatchlistForContract } =
+        useLensStore.getState()
+
+      addToWatchlist('contract-1', '/a', '  Main counter  ')
+      addToWatchlist('contract-1', '/b', 'x'.repeat(60))
+      let watchlist = getWatchlistForContract('contract-1')
+      expect(watchlist.find((i) => i.keyPath === '/a')?.label).toBe(
+        'Main counter',
+      )
+      expect(watchlist.find((i) => i.keyPath === '/b')?.label).toHaveLength(40)
+
+      expect(setWatchlistLabel('contract-1', '/a', '  Renamed ')).toBe(true)
+      expect(setWatchlistLabel('contract-1', '/missing', 'Nope')).toBe(false)
+      watchlist = getWatchlistForContract('contract-1')
+      expect(watchlist.find((i) => i.keyPath === '/a')?.label).toBe('Renamed')
+
+      setWatchlistLabel('contract-1', '/a', '   ')
+      watchlist = getWatchlistForContract('contract-1')
+      expect(watchlist.find((i) => i.keyPath === '/a')?.label).toBeUndefined()
+    })
   })
 
   describe('selectedKeyPath slice', () => {

@@ -176,12 +176,34 @@ export interface WatchlistItem {
   contractId: string
   keyPath: string
   timestamp: number
+  /** Short personal label; absent on pins saved before labels existed. */
+  label?: string
+}
+
+export const MAX_WATCHLIST_LABEL_LENGTH = 40
+
+/** Trim a watchlist label and cap its size; empty labels become undefined. */
+export function normalizeWatchlistLabel(
+  label: string | undefined | null,
+): string | undefined {
+  if (typeof label !== 'string') return undefined
+  const trimmed = label.trim().slice(0, MAX_WATCHLIST_LABEL_LENGTH).trim()
+  return trimmed.length > 0 ? trimmed : undefined
 }
 
 // Watchlist slice
 export interface WatchlistSlice {
   watchlist: NetworkScopedContractBuckets<Array<WatchlistItem>>
-  addToWatchlist: (contractId: string, keyPath: string) => boolean
+  addToWatchlist: (
+    contractId: string,
+    keyPath: string,
+    label?: string,
+  ) => boolean
+  setWatchlistLabel: (
+    contractId: string,
+    keyPath: string,
+    label?: string,
+  ) => boolean
   removeFromWatchlist: (contractId: string, keyPath: string) => void
   getWatchlistForContract: (contractId: string) => Array<WatchlistItem>
   clearWatchlist: (contractId: string) => void
