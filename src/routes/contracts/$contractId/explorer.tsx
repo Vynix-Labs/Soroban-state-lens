@@ -1,3 +1,4 @@
+export { dedupeExplorerKeys } from './-validateExplorerSearch'
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Button, Card, Heading } from '@stellar/design-system'
@@ -19,7 +20,10 @@ import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLed
 import { ContractLoadStatus } from '../../../store/types'
 import { useLensStore, useSnapshots } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
-import { validateExplorerSearch } from './-validateExplorerSearch'
+import {
+  dedupeExplorerKeys,
+  validateExplorerSearch,
+} from './-validateExplorerSearch'
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
 import type { Node } from '../../../types/node'
@@ -116,22 +120,6 @@ export function DecodeFallbackList({
       </section>
     </Card>
   )
-}
-
-export function dedupeExplorerKeys(value: string): string {
-  const seen = new Set<string>()
-  return value
-    .split(',')
-    .map((key) => key.trim())
-    .filter((key) => key.length > 0)
-    .filter((key) => {
-      if (seen.has(key)) {
-        return false
-      }
-      seen.add(key)
-      return true
-    })
-    .join(',')
 }
 
 export const Route = createFileRoute('/contracts/$contractId/explorer')({
@@ -408,6 +396,7 @@ function ContractExplorer() {
     void navigate({
       to: '/contracts/$contractId/inspect/$keyPath',
       params: { contractId, keyPath },
+      search: { keys: search.keys, mode: search.mode },
     })
   }
 
