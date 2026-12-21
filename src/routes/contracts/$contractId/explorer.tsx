@@ -203,6 +203,7 @@ function ContractExplorer() {
   const currentLedgerSequence = useLensStore(
     (state) => state.currentLedgerSequence,
   )
+  const connectionHead = useLensStore((state) => state.latestLedgerSequence)
   const ledgerEntries = useMemo(() => {
     const entries = Object.values(ledgerData).filter(
       (entry) => entry.contractId === contractId,
@@ -648,6 +649,13 @@ function ContractExplorer() {
                 </div>
               ) : null}
             </div>
+
+            {!isDemoMode && (
+              <p className="text-sm text-text-muted">
+                Entry read ledger: {currentLedgerSequence > 0 ? currentLedgerSequence : 'Unavailable'}
+                {' · '}Connection head: {connectionHead ?? 'Unavailable'}
+              </p>
+            )}
 
             {flatRows.length === 0 ? (
               <p className="text-text-muted text-sm">
