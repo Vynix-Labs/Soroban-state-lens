@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { deepClone } from '../lib/deepClone'
 import { isSampleContractId } from '../lib/demoContract'
-import { normalizeWatchlistLabel } from './watchlistLabel'
 import { DEMO_CONTRACT_DATA } from '../lib/demo/demoContractData'
 import { getLedgerEntries } from '../lib/network/getLedgerEntries'
 import {
@@ -23,6 +22,7 @@ import {
   RecoveringDecoder,
   toRawXdrFallback,
 } from '../workers/recoveringDecoder'
+import { normalizeWatchlistLabel } from './watchlistLabel'
 import { normalizeNetworkScopeId } from './networkScope'
 import { createContractSlice } from './contractSlice'
 import { createContractSpecSlice } from './contractSpecSlice'

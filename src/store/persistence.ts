@@ -12,6 +12,7 @@ import {
   DEFAULT_PREFERENCES,
   DEFAULT_SNAPSHOT_RETENTION_LIMIT,
 } from './types'
+import { normalizeWatchlistLabel } from './watchlistLabel'
 import type {
   ContractSnapshot,
   DisplayPreferences,
@@ -629,4 +630,3 @@ export function clearPersistedNetworkConfig(): void {
     // Ignore errors during cleanup
   }
 }
-import { normalizeWatchlistLabel } from './watchlistLabel'
