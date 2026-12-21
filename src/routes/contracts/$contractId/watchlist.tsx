@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { watchlistQuery } from './-watchlistQuery'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +25,12 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const query = watchlistQuery(normalizedContractId, watchlistItems.map((item) => item.keyPath))
+  const openAll = () => {
+    if (!query.keys.length) return
+    void navigate({ to: '/contracts/$contractId/explorer', params: { contractId: normalizedContractId },
+      search: { keys: query.keys.join(','), mode: 'live' } })
+  }
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -50,6 +57,12 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      {watchlistItems.length > 0 && <div>
+        {query.skipped > 0 && <p role="status">{query.skipped} incompatible or excess pins will be skipped.</p>}
+        <Button variant="secondary" size="sm" disabled={!query.keys.length} onClick={openAll}>
+          Open valid keys in Explorer
+        </Button>
+      </div>}
 
       {watchlistItems.length === 0 ? (
         <Card>
