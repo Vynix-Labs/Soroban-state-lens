@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { SnapshotDiffDetails } from '../explorer/SnapshotDiffDetails'
 import { downloadSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { resolveDiffStatus } from '../../lib/diff/resolveDiffStatus'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
@@ -719,6 +720,10 @@ function HistoryPanel() {
                   </span>
                 </div>
               </div>
+            )}
+
+            {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
+              <SnapshotDiffDetails from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
             )}
 
             <div className="pt-2 flex gap-2">
