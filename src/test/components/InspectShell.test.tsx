@@ -48,6 +48,28 @@ describe('InspectShell', () => {
     rawXdr: 'known-entry-xdr',
   }
 
+  it('previews the selected child before root metadata', () => {
+    const child = {
+      kind: 'primitive' as const,
+      path: [],
+      scType: 'u32' as const,
+      value: 42,
+      raw: { switch: 'ScvU32', value: 42 },
+    }
+    useLensStore.setState({
+      ledgerData: {
+        root: {
+          ...storedEntry,
+          key: 'root',
+          value: { kind: 'vec', path: [], items: [child], raw: { switch: 'ScvVec' } },
+        },
+      },
+    })
+    render(<InspectShell contractId="C123" normalizedContractId="C123" keyPath="root.item-0" />)
+    expect(screen.getByRole('region', { name: 'Selected value' }).textContent).toContain('u32')
+    expect(screen.getByRole('region', { name: 'Selected value' }).textContent).toContain('42')
+  })
+
   it('renders contract and key path context', () => {
     useLensStore.setState({
       watchlist: {},
