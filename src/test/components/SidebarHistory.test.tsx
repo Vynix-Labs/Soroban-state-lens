@@ -76,8 +76,8 @@ describe('Sidebar History Panel', () => {
     const [first, second] = state.getSnapshots('C1')
     render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
     fireEvent.click(screen.getByText('Swap comparison direction'))
-    expect((screen.getByLabelText('Compare from snapshot') as HTMLSelectElement).value).toBe(second.id)
-    expect((screen.getByLabelText('Compare to snapshot') as HTMLSelectElement).value).toBe(first.id)
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare from snapshot').value).toBe(second.id)
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare to snapshot').value).toBe(first.id)
   })
 
   it('renders capture first empty state when activeContractId is set but snapshots < 2', () => {
