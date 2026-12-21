@@ -101,6 +101,7 @@ export interface ContractSnapshot {
   ledgerData: Record<string, LedgerEntry>
   incomplete?: boolean
   label?: string
+  source?: 'fixture' | 'live'
 }
 
 export const DEFAULT_SNAPSHOT_RETENTION_LIMIT = 25
