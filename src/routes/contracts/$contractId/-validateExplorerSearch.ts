@@ -11,3 +11,11 @@ export function validateExplorerSearch(
     mode: search.mode === 'demo' ? 'demo' : 'live',
   }
 }
+
+export function removeExplorerKey(keys: string, removedKey: string): string {
+  return keys
+    .split(',')
+    .map((key) => key.trim())
+    .filter((key) => key !== removedKey)
+    .join(',')
+}
