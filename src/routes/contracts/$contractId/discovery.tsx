@@ -4,8 +4,10 @@ import { Button, Card, Heading, IconButton } from '@stellar/design-system'
 import { InvocationArguments } from '../../../components/discovery/InvocationArguments'
 import { decodeInvocationPreview } from '../../../lib/network/decodeInvocationPreview'
 import { normalizeFootprintKeys } from '../../../lib/network/normalizeFootprintKeys'
+import { MAX_LEDGER_ENTRY_KEYS } from '../../../lib/network/getLedgerEntries'
 import { simulateTransaction } from '../../../lib/network/simulateTransaction'
 import { isFunctionName } from '../../../lib/validation/isFunctionName'
+import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLedgerKey'
 import { useLensStore } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 
@@ -77,12 +79,14 @@ export function DiscoveryStateView({
   onRetry,
   onPinKey,
   onOpenInExplorer,
+  contractId,
   emptyMessage,
 }: {
   state: DiscoveryLoadState
   onRetry?: () => void
   onPinKey?: (keyPath: string) => void
-  onOpenInExplorer?: () => void
+  onOpenInExplorer?: (keys: Array<string>) => void
+  contractId?: string
   emptyMessage?: string
 }) {
   const handleRetry = useCallback(() => {
@@ -90,6 +94,13 @@ export function DiscoveryStateView({
   }, [onRetry])
 
   const keys = useMemo(() => dedupeDiscoveryKeys(state.keys), [state.keys])
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
+  useEffect(() => { setExcluded(new Set()) }, [state.keys])
+  const compatible = useMemo(() => keys.filter(({ keyPath }) => {
+    const resolved = resolveContractDataLedgerKey(keyPath)
+    return resolved.ok && (!contractId || resolved.contractId === contractId)
+  }), [keys, contractId])
+  const selected = compatible.filter(({ keyPath }) => !excluded.has(keyPath))
 
   if (state.status === 'loading') {
     return (
@@ -209,10 +220,12 @@ export function DiscoveryStateView({
         </Heading>
 
         {keys.length > 0 && onOpenInExplorer ? (
-          <Button variant="secondary" size="sm" onClick={onOpenInExplorer}>
+          <Button variant="secondary" size="sm" disabled={!selected.length || selected.length > MAX_LEDGER_ENTRY_KEYS}
+            onClick={() => onOpenInExplorer(selected.map(({ keyPath }) => keyPath))}>
             Open in Explorer
           </Button>
         ) : null}
+        {selected.length > MAX_LEDGER_ENTRY_KEYS && <p role="status">Select at most {MAX_LEDGER_ENTRY_KEYS} keys.</p>}
 
         <div className="grid gap-3">
           {keys.length > 0 ? (
@@ -220,6 +233,17 @@ export function DiscoveryStateView({
               <Card key={`${item.keyPath}-${idx}`}>
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
+                    {compatible.some((key) => key.keyPath === item.keyPath) && (
+                      <label><input type="checkbox" checked={!excluded.has(item.keyPath)}
+                        onChange={(event) => {
+                          const checked = event.target.checked
+                          setExcluded((previous) => {
+                          const next = new Set(previous)
+                          if (checked) next.delete(item.keyPath)
+                          else next.add(item.keyPath)
+                          return next
+                        }) }} /> Open in Explorer</label>
+                    )}
                     <div className="text-sm font-mono text-white truncate">
                       {item.keyPath}
                     </div>
@@ -389,14 +413,14 @@ export function DiscoveryRoute() {
     )
   }
 
-  const handleOpenInExplorer = () => {
-    if (state.status !== 'success' || state.keys.length === 0) return
+  const handleOpenInExplorer = (keys: Array<string>) => {
+    if (state.status !== 'success' || keys.length === 0) return
 
     void navigate({
       to: '/contracts/$contractId/explorer',
       params: { contractId: normalizedContractId },
       search: {
-        keys: state.keys.map(({ keyPath }) => keyPath).join(','),
+        keys: keys.join(','),
         mode: 'live',
       },
     })
@@ -656,6 +680,7 @@ export function DiscoveryRoute() {
       </form>
 
       <DiscoveryStateView
+        contractId={normalizedContractId}
         state={state}
         onRetry={handleRetry}
         onPinKey={handlePinKey}
