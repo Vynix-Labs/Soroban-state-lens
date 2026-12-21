@@ -1,5 +1,7 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useState } from 'react'
+import { filterWatchlist } from '../../../store/filterWatchlist'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 
@@ -23,6 +25,8 @@ function WatchlistRoute() {
   const { normalizedContractId } = Route.useRouteContext()
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
+  const [search, setSearch] = useState('')
+  const filteredItems = filterWatchlist(watchlistItems, search)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
 
   const handleInspect = (keyPath: string) => {
@@ -50,6 +54,9 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      <input aria-label="Search saved pins" placeholder="Search labels or keys" value={search}
+        onChange={(event) => setSearch(event.target.value)} />
+      {watchlistItems.length > 0 && filteredItems.length === 0 && <p role="status">No matching pins.</p>}
 
       {watchlistItems.length === 0 ? (
         <Card>
@@ -65,7 +72,7 @@ function WatchlistRoute() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {watchlistItems.map((item) => (
+          {filteredItems.map((item) => (
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
