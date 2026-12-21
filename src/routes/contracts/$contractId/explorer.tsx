@@ -8,6 +8,8 @@ import {
   collectExpandableNodeIds,
   flattenTree,
 } from '../../../lib/tree/flattenTree'
+import { filterTreeRoots } from '../../../lib/tree/filterTreeRoots'
+import type { DurabilityFilter } from '../../../lib/tree/filterTreeRoots'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
 import {
   DEMO_COUNTER_ENTRY_KEY,
@@ -217,6 +219,7 @@ function ContractExplorer() {
   const snapshots = useSnapshots(contractId)
   const addSnapshot = useLensStore((state) => state.addSnapshot)
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
+  const [durabilityFilter, setDurabilityFilter] = useState<DurabilityFilter>('All')
   const [manualKeyInput, setManualKeyInput] = useState('')
   const [manualKeyError, setManualKeyError] = useState<string | null>(null)
   const [showDemoCounterHint, setShowDemoCounterHint] = useState(false)
@@ -328,14 +331,19 @@ function ContractExplorer() {
     [ledgerEntries],
   )
 
+  const visibleRoots = useMemo(
+    () => filterTreeRoots(treeRoots, isDemoMode ? 'All' : durabilityFilter),
+    [treeRoots, isDemoMode, durabilityFilter],
+  )
+
   const flatRows = useMemo(
-    () => flattenTree(treeRoots, expandedNodes),
-    [expandedNodes, treeRoots],
+    () => flattenTree(visibleRoots, expandedNodes),
+    [expandedNodes, visibleRoots],
   )
 
   const expandableNodeIds = useMemo(
-    () => collectExpandableNodeIds(treeRoots),
-    [treeRoots],
+    () => collectExpandableNodeIds(visibleRoots),
+    [visibleRoots],
   )
 
   const handleExpandAll = () => {
@@ -649,9 +657,26 @@ function ContractExplorer() {
               ) : null}
             </div>
 
+            {!isDemoMode && (
+              <label className="flex items-center gap-2 text-sm">
+                Durability
+                <select
+                  value={durabilityFilter}
+                  onChange={(event) => setDurabilityFilter(event.currentTarget.value as DurabilityFilter)}
+                  className="rounded border border-border-dark bg-surface-dark px-2 py-1"
+                >
+                  <option value="All">All</option>
+                  <option value="Persistent">Persistent</option>
+                  <option value="Temporary">Temporary</option>
+                </select>
+              </label>
+            )}
+
             {flatRows.length === 0 ? (
               <p className="text-text-muted text-sm">
-                No decodable tree rows are available for this contract response.
+                {treeRoots.length > 0 && durabilityFilter !== 'All' && !isDemoMode
+                  ? 'No tree rows match this durability filter.'
+                  : 'No decodable tree rows are available for this contract response.'}
               </p>
             ) : (
               <VirtualizedTreeList
