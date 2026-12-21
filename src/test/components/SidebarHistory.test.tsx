@@ -4,8 +4,8 @@ import Sidebar from '../../components/global/Sidebar'
 import { resetStore, useLensStore } from '../../store/lensStore'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { NETWORK_CONFIG_STORAGE_KEY } from '../../store/persistence'
-import type { LedgerEntry } from '../../store/types'
 import * as snapshotExport from '../../lib/diff/exportSnapshotDiff'
+import type { LedgerEntry } from '../../store/types'
 
 const makeEntry = (
   key: string,
