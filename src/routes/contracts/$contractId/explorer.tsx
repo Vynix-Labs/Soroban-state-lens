@@ -1,4 +1,3 @@
-export { dedupeExplorerKeys } from './-validateExplorerSearch'
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Button, Card, Heading } from '@stellar/design-system'
@@ -27,6 +26,8 @@ import {
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
 import type { Node } from '../../../types/node'
+
+export { dedupeExplorerKeys } from './-validateExplorerSearch'
 
 const EMPTY_EXPANDED_NODES: Array<string> = []
 export const DEMO_COUNTER_HINT_STORAGE_KEY =
