@@ -1,7 +1,9 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import type { WatchlistItem } from '../../../store/types'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +26,15 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const restoreWatchlistItem = useLensStore((state) => state.restoreWatchlistItem)
+  const networkId = useLensStore((state) => state.networkConfig.networkId)
+  const [undo, setUndo] = useState<{ item: WatchlistItem; networkId: string } | null>(null)
+  useEffect(() => { setUndo(null) }, [normalizedContractId, networkId])
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(timer)
+  }, [undo])
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -32,8 +43,9 @@ function WatchlistRoute() {
     })
   }
 
-  const handleRemove = (keyPath: string) => {
-    removeFromWatchlist(normalizedContractId, keyPath)
+  const handleRemove = (item: WatchlistItem) => {
+    removeFromWatchlist(normalizedContractId, item.keyPath)
+    setUndo({ item, networkId })
   }
 
   return (
@@ -50,6 +62,12 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      {undo && undo.item.contractId === normalizedContractId && undo.networkId === networkId && (
+        <div role="status">Pin removed. <Button variant="secondary" size="sm" onClick={() => {
+          restoreWatchlistItem(undo.item)
+          setUndo(null)
+        }}>Undo</Button></div>
+      )}
 
       {watchlistItems.length === 0 ? (
         <Card>
@@ -88,7 +106,7 @@ function WatchlistRoute() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => handleRemove(item.keyPath)}
+                    onClick={() => handleRemove(item)}
                   >
                     Remove
                   </Button>
