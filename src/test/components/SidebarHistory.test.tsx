@@ -5,6 +5,7 @@ import { resetStore, useLensStore } from '../../store/lensStore'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { NETWORK_CONFIG_STORAGE_KEY } from '../../store/persistence'
 import type { LedgerEntry } from '../../store/types'
+import * as snapshotExport from '../../lib/diff/exportSnapshotDiff'
 
 const makeEntry = (
   key: string,
@@ -151,6 +152,7 @@ describe('Sidebar History Panel', () => {
   })
 
   it('displays counts for created, deleted, modified, and unchanged entries', () => {
+    const download = vi.spyOn(snapshotExport, 'downloadSnapshotDiffExport').mockImplementation(() => {})
     const state = useLensStore.getState()
     state.setActiveContractId('c1')
 
@@ -194,6 +196,10 @@ describe('Sidebar History Panel', () => {
     // Unchanged should be 1
     expect(screen.getByText('1')).toBeTruthy()
     expect(screen.getByText('Unchanged')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Download snapshot diff as JSON/i }))
+    expect(download.mock.calls[0][0].summary).toEqual({
+      created: 1, deleted: 1, modified: 1, unchanged: 1, total: 4,
+    })
   })
 
   it('updates the diff summary when an older snapshot pair is selected', () => {
