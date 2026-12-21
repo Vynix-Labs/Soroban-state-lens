@@ -471,30 +471,7 @@ function ContractExplorer() {
         </div>
       </header>
 
-      {captureStatus && (
-        <p role="status" aria-live="polite" className="text-text-muted text-sm">
-          {captureStatus}
-        </p>
-      )}
-
-      {isSampleContractId(contractId) && <LocalDemoNotice />}
-
-      {contractLoadStatus === ContractLoadStatus.LOADING && <LoadingSkeleton />}
-
-      {contractLoadStatus === ContractLoadStatus.EMPTY && (
-        <Card>
-          <div className="p-6 space-y-3">
-            <Heading size="sm" as="h3" className="text-white">
-              {isDemoExplorer
-                ? 'Demo Data Unavailable'
-                : 'No Contract Data Found'}
-            </Heading>
-            <p className="text-text-muted text-sm">
-              {isDemoExplorer
-                ? 'The local demo dataset returned no entries for the requested keys. Retry the sample or return to search.'
-                : `The current contract query completed, but no ledger entries were returned for ${keys.length} requested key${keys.length === 1 ? '' : 's'}.`}
-            </p>
-            {!isDemoExplorer && (
+            {!isDemoMode && (
               <form onSubmit={handleAddManualKey} className="space-y-2">
                 <label
                   htmlFor="manual-contract-data-key"
@@ -526,6 +503,29 @@ function ContractExplorer() {
                 )}
               </form>
             )}
+      {captureStatus && (
+        <p role="status" aria-live="polite" className="text-text-muted text-sm">
+          {captureStatus}
+        </p>
+      )}
+
+      {isSampleContractId(contractId) && <LocalDemoNotice />}
+
+      {contractLoadStatus === ContractLoadStatus.LOADING && <LoadingSkeleton />}
+
+      {contractLoadStatus === ContractLoadStatus.EMPTY && (
+        <Card>
+          <div className="p-6 space-y-3">
+            <Heading size="sm" as="h3" className="text-white">
+              {isDemoExplorer
+                ? 'Demo Data Unavailable'
+                : 'No Contract Data Found'}
+            </Heading>
+            <p className="text-text-muted text-sm">
+              {isDemoExplorer
+                ? 'The local demo dataset returned no entries for the requested keys. Retry the sample or return to search.'
+                : `The current contract query completed, but no ledger entries were returned for ${keys.length} requested key${keys.length === 1 ? '' : 's'}.`}
+            </p>
             {isDemoExplorer && (
               <Button
                 variant="secondary"
