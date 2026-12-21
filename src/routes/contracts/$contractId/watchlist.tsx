@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { MAX_WATCHLIST_LABEL_LENGTH } from '../../../store/watchlistLabel'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +25,7 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const setWatchlistLabel = useLensStore((state) => state.setWatchlistLabel)
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -70,8 +72,17 @@ function WatchlistRoute() {
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <div className="text-sm font-mono text-white break-all">
-                    {item.keyPath}
+                    {item.label || item.keyPath}
                   </div>
+                  {item.label && <div className="text-xs font-mono break-all">{item.keyPath}</div>}
+                  <form key={item.label || ''} onSubmit={(event) => {
+                    event.preventDefault()
+                    const label = new FormData(event.currentTarget).get('label')
+                    if (typeof label === 'string') setWatchlistLabel(normalizedContractId, item.keyPath, label)
+                  }}>
+                    <input aria-label="Pin label" name="label" defaultValue={item.label || ''} maxLength={MAX_WATCHLIST_LABEL_LENGTH} />
+                    <button type="submit">Save label</button>
+                  </form>
                   <div className="text-xs text-text-muted mt-1">
                     Pinned {new Date(item.timestamp).toLocaleString()}
                   </div>

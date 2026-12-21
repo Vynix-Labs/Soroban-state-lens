@@ -516,7 +516,9 @@ export function sanitizeWatchlist(
         candidate.timestamp <= hydrationTime &&
         candidate.contractId === contractId
       ) {
-        validItems.push(item as unknown as WatchlistItem)
+        const label = typeof candidate.label === 'string' ? normalizeWatchlistLabel(candidate.label) : undefined
+        validItems.push({ contractId: candidate.contractId, keyPath: candidate.keyPath,
+          timestamp: candidate.timestamp, ...(label ? { label } : {}) })
       }
     }
 
@@ -627,3 +629,4 @@ export function clearPersistedNetworkConfig(): void {
     // Ignore errors during cleanup
   }
 }
+import { normalizeWatchlistLabel } from './watchlistLabel'

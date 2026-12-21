@@ -176,6 +176,7 @@ export interface WatchlistItem {
   contractId: string
   keyPath: string
   timestamp: number
+  label?: string
 }
 
 // Watchlist slice
@@ -183,6 +184,7 @@ export interface WatchlistSlice {
   watchlist: NetworkScopedContractBuckets<Array<WatchlistItem>>
   addToWatchlist: (contractId: string, keyPath: string) => boolean
   removeFromWatchlist: (contractId: string, keyPath: string) => void
+  setWatchlistLabel: (contractId: string, keyPath: string, label: string) => void
   getWatchlistForContract: (contractId: string) => Array<WatchlistItem>
   clearWatchlist: (contractId: string) => void
 }

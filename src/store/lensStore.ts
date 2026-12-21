@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { deepClone } from '../lib/deepClone'
 import { isSampleContractId } from '../lib/demoContract'
+import { normalizeWatchlistLabel } from './watchlistLabel'
 import { DEMO_CONTRACT_DATA } from '../lib/demo/demoContractData'
 import { getLedgerEntries } from '../lib/network/getLedgerEntries'
 import {
@@ -900,6 +901,16 @@ const createWatchlistSlice = (
     })
     return added
   },
+
+  setWatchlistLabel: (contractId, keyPath, label) => set((state) => {
+    const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)
+    const items = state.watchlist[networkId]?.[contractId]
+    if (!items) return state
+    return { watchlist: { ...state.watchlist, [networkId]: {
+      ...state.watchlist[networkId], [contractId]: items.map((item) => item.keyPath === keyPath
+        ? { ...item, label: normalizeWatchlistLabel(label) } : item),
+    } } }
+  }),
 
   removeFromWatchlist: (contractId: string, keyPath: string) =>
     set((state) => {
