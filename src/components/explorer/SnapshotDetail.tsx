@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { VirtualizedTreeList } from './VirtualizedTreeList'
 import { flattenTree } from '../../lib/tree/flattenTree'
+import { VirtualizedTreeList } from './VirtualizedTreeList'
 import type { FlattenTreeRoot } from '../../lib/tree/flatTreeRow'
 import type { ContractSnapshot } from '../../store/types'
 import type { Node } from '../../types/node'
