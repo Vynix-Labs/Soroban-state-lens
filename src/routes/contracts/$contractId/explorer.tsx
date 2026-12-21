@@ -8,6 +8,7 @@ import {
   collectExpandableNodeIds,
   flattenTree,
 } from '../../../lib/tree/flattenTree'
+import { buildExplorerShareUrl } from '../../../lib/network/buildExplorerShareUrl'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
 import {
   DEMO_COUNTER_ENTRY_KEY,
@@ -216,6 +217,7 @@ function ContractExplorer() {
 
   const snapshots = useSnapshots(contractId)
   const addSnapshot = useLensStore((state) => state.addSnapshot)
+  const [shareStatus, setShareStatus] = useState('')
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
   const [manualKeyInput, setManualKeyInput] = useState('')
   const [manualKeyError, setManualKeyError] = useState<string | null>(null)
@@ -273,6 +275,16 @@ function ContractExplorer() {
     () => dedupeExplorerKeys(search.keys).split(',').filter(Boolean),
     [search.keys],
   )
+
+  const handleCopyShareLink = async () => {
+    try {
+      const link = buildExplorerShareUrl(window.location.origin, window.location.pathname, search)
+      await navigator.clipboard.writeText(link)
+      setShareStatus('Explorer link copied.')
+    } catch {
+      setShareStatus('Could not copy the Explorer link.')
+    }
+  }
 
   const handleAddManualKey = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -465,11 +477,16 @@ function ContractExplorer() {
               Demo: counter 42 → 43
             </Button>
           )}
+          <Button variant="secondary" size="sm" onClick={() => void handleCopyShareLink()}>
+            Copy share link
+          </Button>
           <Button variant="secondary" size="sm" onClick={handleRetry}>
             Retry Load
           </Button>
         </div>
       </header>
+
+      {shareStatus && <p role="status">{shareStatus}</p>}
 
       {captureStatus && (
         <p role="status" aria-live="polite" className="text-text-muted text-sm">
