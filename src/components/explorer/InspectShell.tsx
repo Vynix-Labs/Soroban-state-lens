@@ -11,7 +11,7 @@ import { isContractId } from '../../lib/validation/isContractId'
 import { useLensStore } from '../../store/lensStore'
 import { ContractSpecLoadStatus } from '../../store/types'
 import { contractSpecKey } from '../../store/contractSpecSlice'
-import { buildInspectBreadcrumb } from './buildInspectBreadcrumb'
+import { buildInspectBreadcrumb, inspectAncestorPaths } from './buildInspectBreadcrumb'
 import { InspectorEnum } from './InspectorEnum'
 import { LocalDemoNotice } from './LocalDemoNotice'
 import type { LedgerEntry } from '../../store/types'
@@ -237,6 +237,12 @@ export function InspectShell({
   }
 
   const breadcrumb = buildInspectBreadcrumb(contractId, keyPath)
+  const ancestorPaths = entry && isNodeLike(entry.value)
+    ? inspectAncestorPaths(entry.key, keyPath).filter((path) =>
+        Boolean(resolveNodeAtPath(entry.value as Node, entry.key, path)),
+      )
+    : []
+
 
   return (
     <div className="flex flex-col gap-6 p-6 lg:p-10 max-w-6xl mx-auto w-full">
@@ -403,29 +409,50 @@ export function InspectShell({
         aria-label="Inspect breadcrumb"
         className="flex flex-wrap items-center gap-1 text-sm text-text-muted font-mono overflow-hidden"
       >
-        {breadcrumb.segments.map((segment, index) => {
-          const isLast = index === breadcrumb.segments.length - 1
-          return (
-            <span
-              key={`${index}-${segment.label}`}
-              className="flex items-center gap-1 min-w-0"
+        {ancestorPaths.length > 0 ? (
+          <>
+            <Link
+              to="/contracts/$contractId/explorer"
+              params={{ contractId }}
+              search={{ keys: '', mode: isSampleContractId(contractId) ? 'demo' : 'live' }}
+              className="text-primary"
             >
-              <span
-                title={segment.title ?? segment.label}
-                className={
-                  isLast
-                    ? 'text-white truncate max-w-[16rem]'
-                    : 'text-text-muted truncate max-w-[12rem]'
-                }
-              >
+              {breadcrumb.segments[0].label}
+            </Link>
+            {ancestorPaths.map((path, index) => {
+              const current = index === ancestorPaths.length - 1
+              const label = index === 0
+                ? buildInspectBreadcrumb('', path).segments.at(-1)?.label ?? path
+                : path.slice(path.lastIndexOf('.') + 1)
+              return (
+                <span key={path} className="flex items-center gap-1">
+                  <span aria-hidden="true">/</span>
+                  {current ? (
+                    <span aria-current="page" title={path}>{label}</span>
+                  ) : (
+                    <Link
+                      to="/contracts/$contractId/inspect/$keyPath"
+                      params={{ contractId, keyPath: path }}
+                      title={path}
+                      className="text-primary"
+                    >
+                      {label}
+                    </Link>
+                  )}
+                </span>
+              )
+            })}
+          </>
+        ) : (
+          <>{breadcrumb.segments.map((segment, index) => (
+            <span key={`${index}-${segment.label}`}>
+              {index > 0 ? ' / ' : ''}
+              <span aria-current={index === breadcrumb.segments.length - 1 ? 'page' : undefined} title={segment.title ?? segment.label}>
                 {segment.label}
               </span>
-              {!isLast ? (
-                <span className="text-text-muted shrink-0">/</span>
-              ) : null}
             </span>
-          )
-        })}
+          ))}</>
+        )}
       </nav>
 
       {keyPathError ? (
