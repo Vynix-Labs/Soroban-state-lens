@@ -346,6 +346,7 @@ export default function Sidebar({
  */
 function HistoryPanel() {
   const activeContractId = useLensStore((state) => state.activeContractId)
+  const networkId = useLensStore((state) => state.networkConfig.networkId)
   const snapshots = useSnapshots(activeContractId ?? '')
   const snapshotPersistenceFailed = useSyncExternalStore(
     subscribeToSnapshotPersistence,
@@ -438,7 +439,7 @@ function HistoryPanel() {
       comparisonNextSnapshot &&
       !incompleteSnapshot
     ) {
-      downloadSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
+      downloadSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot, undefined, networkId)
     }
   }
 
