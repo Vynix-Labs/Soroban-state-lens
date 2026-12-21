@@ -1,8 +1,8 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
-import { validateContractRouteParam } from './-validateContractRouteParam'
 import { PinnedTime } from '../../../components/global/PinnedTime'
+import { validateContractRouteParam } from './-validateContractRouteParam'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
