@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { watchlistExplorerTarget } from './-watchlistExplorerTarget'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -34,6 +35,11 @@ function WatchlistRoute() {
 
   const handleRemove = (keyPath: string) => {
     removeFromWatchlist(normalizedContractId, keyPath)
+  }
+
+  const openExplorer = (keyPath: string) => {
+    const target = watchlistExplorerTarget(normalizedContractId, keyPath)
+    if (target) void navigate({ to: '/contracts/$contractId/explorer', ...target })
   }
 
   return (
@@ -78,6 +84,14 @@ function WatchlistRoute() {
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!watchlistExplorerTarget(normalizedContractId, item.keyPath)}
+                    onClick={() => openExplorer(item.keyPath)}
+                  >
+                    Open in Explorer
+                  </Button>
                   <Button
                     variant="secondary"
                     size="sm"
