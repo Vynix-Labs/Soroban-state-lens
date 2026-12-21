@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sidebar from '../../components/global/Sidebar'
 import { resetStore, useLensStore } from '../../store/lensStore'
@@ -66,6 +66,18 @@ describe('Sidebar History Panel', () => {
     expect(screen.getByText('Compare History')).toBeTruthy()
     expect(screen.getByText('No Active Contract')).toBeTruthy()
     expect(screen.getByText(/Load a contract in the explorer/i)).toBeTruthy()
+  })
+
+  it('resets comparison picks when the active contract changes', () => {
+    const state = useLensStore.getState()
+    state.setActiveContractId('C1')
+    for (let i = 0; i < 3; i++) state.addSnapshot('C1', {}, i + 1)
+    const captures = state.getSnapshots('C1')
+    render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
+    fireEvent.change(screen.getByLabelText('Compare from snapshot'), { target: { value: captures[0].id } })
+    act(() => state.setActiveContractId('C2'))
+    act(() => state.setActiveContractId('C1'))
+    expect((screen.getByLabelText('Compare from snapshot') as HTMLSelectElement).value).toBe(captures[1].id)
   })
 
   it('renders capture first empty state when activeContractId is set but snapshots < 2', () => {
