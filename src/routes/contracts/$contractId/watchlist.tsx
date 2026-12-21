@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -69,9 +70,7 @@ function WatchlistRoute() {
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
-                  <div className="text-sm font-mono text-white break-all">
-                    {item.keyPath}
-                  </div>
+                  <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
                     Pinned {new Date(item.timestamp).toLocaleString()}
                   </div>
