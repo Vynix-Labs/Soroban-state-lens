@@ -6,6 +6,7 @@ import { decodeInvocationPreview } from '../../../lib/network/decodeInvocationPr
 import { normalizeFootprintKeys } from '../../../lib/network/normalizeFootprintKeys'
 import { simulateTransaction } from '../../../lib/network/simulateTransaction'
 import { isFunctionName } from '../../../lib/validation/isFunctionName'
+import { classifyExplorerKey } from '../../../lib/validation/classifyExplorerKey'
 import { useLensStore } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 
@@ -77,12 +78,14 @@ export function DiscoveryStateView({
   onRetry,
   onPinKey,
   onOpenInExplorer,
+  contractId,
   emptyMessage,
 }: {
   state: DiscoveryLoadState
   onRetry?: () => void
   onPinKey?: (keyPath: string) => void
   onOpenInExplorer?: () => void
+  contractId?: string
   emptyMessage?: string
 }) {
   const handleRetry = useCallback(() => {
@@ -90,6 +93,10 @@ export function DiscoveryStateView({
   }, [onRetry])
 
   const keys = useMemo(() => dedupeDiscoveryKeys(state.keys), [state.keys])
+  const eligibility = useMemo(() => new Map(keys.map(({ keyPath }) => [keyPath,
+    contractId ? classifyExplorerKey(keyPath, contractId) : null,
+  ])), [keys, contractId])
+  const canOpen = keys.some(({ keyPath }) => eligibility.get(keyPath)?.eligible !== false)
 
   if (state.status === 'loading') {
     return (
@@ -209,7 +216,7 @@ export function DiscoveryStateView({
         </Heading>
 
         {keys.length > 0 && onOpenInExplorer ? (
-          <Button variant="secondary" size="sm" onClick={onOpenInExplorer}>
+          <Button variant="secondary" size="sm" disabled={!canOpen} onClick={onOpenInExplorer}>
             Open in Explorer
           </Button>
         ) : null}
@@ -226,6 +233,9 @@ export function DiscoveryStateView({
                     <div className="text-xs text-text-muted mt-1">
                       {item.type}
                     </div>
+                    {eligibility.get(item.keyPath)?.eligible === false && (
+                      <p className="text-xs text-text-muted">{(eligibility.get(item.keyPath) as { reason: string }).reason}</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <IconButton
@@ -392,11 +402,14 @@ export function DiscoveryRoute() {
   const handleOpenInExplorer = () => {
     if (state.status !== 'success' || state.keys.length === 0) return
 
+    const eligible = state.keys.map(({ keyPath }) => classifyExplorerKey(keyPath, normalizedContractId))
+      .flatMap((result) => result.eligible ? [result.key] : [])
+    if (!eligible.length) return
     void navigate({
       to: '/contracts/$contractId/explorer',
       params: { contractId: normalizedContractId },
       search: {
-        keys: state.keys.map(({ keyPath }) => keyPath).join(','),
+        keys: [...new Set(eligible)].join(','),
         mode: 'live',
       },
     })
@@ -656,6 +669,7 @@ export function DiscoveryRoute() {
       </form>
 
       <DiscoveryStateView
+        contractId={normalizedContractId}
         state={state}
         onRetry={handleRetry}
         onPinKey={handlePinKey}
