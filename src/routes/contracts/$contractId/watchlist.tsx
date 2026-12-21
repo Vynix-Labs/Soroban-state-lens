@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { PinnedTime } from '../../../components/global/PinnedTime'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -73,7 +74,7 @@ function WatchlistRoute() {
                     {item.keyPath}
                   </div>
                   <div className="text-xs text-text-muted mt-1">
-                    Pinned {new Date(item.timestamp).toLocaleString()}
+                    Pinned <PinnedTime timestamp={item.timestamp} />
                   </div>
                 </div>
 
