@@ -72,6 +72,66 @@ describe('InspectShell', () => {
     expect(screen.queryByRole('note')).toBeNull()
   })
 
+  it('lists parsed callable function signatures without execution actions', () => {
+    const transfer = new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'transfer',
+      inputs: [
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'recipient',
+          type: xdr.ScSpecTypeDef.scSpecTypeAddress(),
+        }),
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'amount',
+          type: xdr.ScSpecTypeDef.scSpecTypeI128(),
+        }),
+      ],
+      outputs: [xdr.ScSpecTypeDef.scSpecTypeBool()],
+    })
+    const balance = new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'balance',
+      inputs: [
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'account',
+          type: xdr.ScSpecTypeDef.scSpecTypeAddress(),
+        }),
+      ],
+      outputs: [xdr.ScSpecTypeDef.scSpecTypeI128()],
+    })
+    const extracted = extractContractspecv0(
+      createContractSpecWasm([
+        xdr.ScSpecEntry.scSpecEntryFunctionV0(transfer),
+        xdr.ScSpecEntry.scSpecEntryFunctionV0(balance),
+      ]),
+    )
+    if (!extracted.ok) throw new Error('Fixture extraction failed')
+    const parsed = parseContractSpec(extracted.payload)
+    if (!parsed.ok) throw new Error(parsed.reason)
+    useLensStore.getState().setContractSpec('C123', parsed.spec)
+
+    render(
+      <InspectShell
+        contractId="C123"
+        normalizedContractId="C123"
+        keyPath="/state/ledger"
+      />,
+    )
+
+    const functions = screen.getByRole('list', {
+      name: 'Callable functions',
+    })
+    expect(functions.textContent).toContain(
+      'transfer(recipient: address, amount: i128) -> bool',
+    )
+    expect(functions.textContent).toContain('balance(account: address) -> i128')
+    expect(screen.queryByRole('button', { name: 'transfer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'balance' })).toBeNull()
+  })
+
   it('records an explicit compatible struct for a selected vector key', () => {
     const vectorKey = storedEntry.key
     const symbol = (value: string) => ({
