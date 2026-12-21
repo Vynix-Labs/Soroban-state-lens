@@ -180,6 +180,7 @@ describe('LensStore Hydration', () => {
     await useLensStore.persist.rehydrate()
     expect(useLensStore.getState().getSnapshots('C1')[0]).toMatchObject({
       incomplete: true,
+      rejectedEntryCount: 2,
       ledgerData: { valid },
     })
     expect(

@@ -68,6 +68,27 @@ describe('Sidebar History Panel', () => {
     expect(screen.getByText(/Load a contract in the explorer/i)).toBeTruthy()
   })
 
+  it('shows discarded entries beside the affected snapshot', () => {
+    const state = useLensStore.getState()
+    state.setActiveContractId('c1')
+    state.addSnapshot('c1', {}, 10, 'Damaged capture')
+    const snapshots = useLensStore.getState().snapshots
+    const networkId = Object.keys(snapshots)[0]
+    const capture = snapshots[networkId]?.c1?.[0]
+    if (!capture) throw new Error('Snapshot was not created')
+    useLensStore.setState({
+      snapshots: {
+        ...snapshots,
+        [networkId]: {
+          ...snapshots[networkId],
+          c1: [{ ...capture, incomplete: true, rejectedEntryCount: 2 }],
+        },
+      },
+    })
+    render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
+    expect(screen.getByText('2 entries discarded during restore')).toBeTruthy()
+  })
+
   it('renders capture first empty state when activeContractId is set but snapshots < 2', () => {
     // Set active contract ID
     useLensStore.getState().setActiveContractId('c1')

@@ -100,6 +100,7 @@ export interface ContractSnapshot {
   ledgerSequence: number
   ledgerData: Record<string, LedgerEntry>
   incomplete?: boolean
+  rejectedEntryCount?: number
   label?: string
 }
 
