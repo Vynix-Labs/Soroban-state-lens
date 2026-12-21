@@ -9,7 +9,6 @@ import {
   flattenTree,
 } from '../../../lib/tree/flattenTree'
 import { filterTreeRoots } from '../../../lib/tree/filterTreeRoots'
-import type { DurabilityFilter } from '../../../lib/tree/filterTreeRoots'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
 import {
   DEMO_COUNTER_ENTRY_KEY,
@@ -22,6 +21,7 @@ import { ContractLoadStatus } from '../../../store/types'
 import { useLensStore, useSnapshots } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 import { validateExplorerSearch } from './-validateExplorerSearch'
+import type { DurabilityFilter } from '../../../lib/tree/filterTreeRoots'
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
 import type { Node } from '../../../types/node'
