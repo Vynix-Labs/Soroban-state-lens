@@ -1,7 +1,9 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useLayoutEffect, useRef } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { nextWatchlistFocusKey } from './-watchlistFocus'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +26,16 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const actions = useRef(new Map<string, HTMLSpanElement>())
+  const emptyHeading = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef<{ key: string | null } | null>(null)
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return
+    const { key } = pendingFocus.current
+    pendingFocus.current = null
+    if (key) actions.current.get(key)?.querySelector('button')?.focus()
+    else emptyHeading.current?.focus()
+  })
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -33,6 +45,7 @@ function WatchlistRoute() {
   }
 
   const handleRemove = (keyPath: string) => {
+    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((item) => item.keyPath), keyPath) }
     removeFromWatchlist(normalizedContractId, keyPath)
   }
 
@@ -54,9 +67,9 @@ function WatchlistRoute() {
       {watchlistItems.length === 0 ? (
         <Card>
           <div className="p-6 space-y-4">
-            <Heading size="sm" as="h2" className="text-white font-bold">
-              No saved watchlist items
-            </Heading>
+            <div ref={emptyHeading} tabIndex={-1}>
+              <Heading size="sm" as="h2" className="text-white font-bold">No saved watchlist items</Heading>
+            </div>
             <p className="text-text-muted text-sm">
               You do not have any pinned keys for this contract yet. Navigate
               from discovery or inspect a key to add items to the watchlist.
@@ -85,13 +98,16 @@ function WatchlistRoute() {
                   >
                     Inspect
                   </Button>
-                  <Button
+                  <span ref={(element) => {
+                    if (element) actions.current.set(item.keyPath, element)
+                    else actions.current.delete(item.keyPath)
+                  }}><Button
                     variant="secondary"
                     size="sm"
                     onClick={() => handleRemove(item.keyPath)}
                   >
                     Remove
-                  </Button>
+                  </Button></span>
                 </div>
               </div>
             </Card>
