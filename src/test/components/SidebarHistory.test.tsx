@@ -77,7 +77,7 @@ describe('Sidebar History Panel', () => {
     fireEvent.change(screen.getByLabelText('Compare from snapshot'), { target: { value: captures[0].id } })
     act(() => state.setActiveContractId('C2'))
     act(() => state.setActiveContractId('C1'))
-    expect((screen.getByLabelText('Compare from snapshot') as HTMLSelectElement).value).toBe(captures[1].id)
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare from snapshot').value).toBe(captures[1].id)
   })
 
   it('renders capture first empty state when activeContractId is set but snapshots < 2', () => {
