@@ -117,6 +117,8 @@ export function InspectShell({
       undefined,
     ),
   )
+  const isPinned = useLensStore((state) => state.getWatchlistForContract(normalizedContractId || contractId)
+    .some((item) => item.keyPath === entry?.key))
   const [copied, setCopied] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const copiedResetTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -268,11 +270,12 @@ export function InspectShell({
           </Link>
           <IconButton
             icon="pin"
-            altText="Add to watchlist"
+            altText={isPinned ? 'Pinned to watchlist' : 'Add to watchlist'}
             onClick={handlePinKey}
-            disabled={!entry || !keyPath || Boolean(keyPathError)}
-            aria-label="Add to watchlist"
+            disabled={isPinned || !entry || !keyPath || Boolean(keyPathError)}
+            aria-label={isPinned ? 'Pinned to watchlist' : 'Add to watchlist'}
           />
+          {isPinned && <span role="status">Pinned</span>}
         </div>
       </header>
 
