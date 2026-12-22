@@ -7,6 +7,7 @@ import { rawInspectorFields } from '../../lib/spec/rawInspectorFields'
 import { structSchemaFields } from '../../lib/spec/structSchemaFields'
 import { resolveStructFieldRows } from '../../lib/spec/resolveStructFieldRows'
 import { findCompatibleStructs } from '../../lib/spec/findCompatibleStructs'
+import { selectedScValXdr } from '../../lib/network/selectedScValXdr'
 import { resolveNodeAtPath } from '../../lib/tree/resolveNodeAtPath'
 import { isContractId } from '../../lib/validation/isContractId'
 import { useLensStore } from '../../store/lensStore'
@@ -153,6 +154,17 @@ export function InspectShell({
       .getWatchlistForContract(normalizedContractId || contractId)
       .some((item) => item.keyPath === entry?.key),
   )
+  const [valueCopyStatus, setValueCopyStatus] = useState('')
+  const selectedXdr = entry?.rawXdr ? selectedScValXdr(entry.rawXdr, entry.key, keyPath) : undefined
+  const copySelected = async () => {
+    if (!selectedXdr) return
+    try {
+      await navigator.clipboard.writeText(selectedXdr)
+      setValueCopyStatus('Selected ScVal copied.')
+    } catch {
+      setValueCopyStatus('Could not copy selected ScVal.')
+    }
+  }
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
@@ -782,6 +794,8 @@ export function InspectShell({
                 {copied ? 'Copied!' : 'Copy'}
               </Button>
             </div>
+            {selectedXdr && <button type="button" onClick={() => void copySelected()}>Copy selected ScVal XDR</button>}
+            {valueCopyStatus && <p role="status">{valueCopyStatus}</p>}
             {copyError && (
               <p role="alert">
                 Could not copy XDR. Select the raw text below to copy it
