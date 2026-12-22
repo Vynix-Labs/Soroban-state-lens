@@ -743,7 +743,7 @@ export function InspectShell({
                 as="h3"
                 className="text-text-muted uppercase tracking-widest text-[11px] font-bold"
               >
-                Ledger entry XDR
+                Raw XDR
               </Heading>
               <Button
                 variant="secondary"
@@ -751,11 +751,11 @@ export function InspectShell({
                 onClick={handleCopyXDR}
                 disabled={!entry.rawXdr}
               >
-                {copied ? 'Copied!' : 'Copy ledger entry XDR'}
+                {copied ? 'Copied!' : 'Copy'}
               </Button>
             </div>
             {selectedXdr && <button type="button" onClick={() => void copySelected()}>Copy selected ScVal XDR</button>}
-            <p role="status">{valueCopyStatus}</p>
+            {valueCopyStatus && <p role="status">{valueCopyStatus}</p>}
             <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto">
               <code className="text-xs text-text-secondary font-mono break-words">
                 {entry.rawXdr || 'Raw XDR is not available for this entry.'}
