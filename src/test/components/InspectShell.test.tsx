@@ -846,7 +846,35 @@ describe('InspectShell', () => {
   })
 })
 
-it('renders the requested function list behavior', () => {
+it('keeps raw XDR available when clipboard access fails', async () => {
+  vi.stubGlobal('navigator', {
+    clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+  })
+  const entry = {
+    key: '/state/ledger',
+    contractId: 'C123',
+    type: 'ContractData' as const,
+    durability: 'Persistent' as const,
+    value: null,
+    rawXdr: 'raw-entry',
+    lastModifiedLedger: 1,
+  }
+  useLensStore.setState({ ledgerData: { [entry.key]: entry } })
+  render(
+    <InspectShell
+      contractId="C123"
+      normalizedContractId="C123"
+      keyPath={entry.key}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+  await screen.findByRole('alert')
+  expect(screen.getByText('raw-entry')).toBeTruthy()
+  vi.unstubAllGlobals()
+})
+
+
+it('renders function documentation as text', () => {
   const functions = [
     new xdr.ScSpecFunctionV0({
       doc: 'Documented <b>text</b>',

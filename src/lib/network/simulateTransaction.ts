@@ -26,9 +26,11 @@ export interface SimulateTransactionResponse {
   }
   error?: string
   latestLedger?: number
+  minResourceFee?: string
 }
 
 export interface SimulateTransactionResult {
+  minResourceFee?: string
   success: boolean
   latestLedger?: number
   results?: Array<{
@@ -189,6 +191,10 @@ export function simulateTransactionAdapter(
   const result: SimulateTransactionResult = {
     success: true,
     latestLedger: response.latestLedger,
+    ...(typeof response.minResourceFee === 'string' &&
+    /^\d+$/.test(response.minResourceFee)
+      ? { minResourceFee: response.minResourceFee }
+      : {}),
     results: sanitizeSimulationResults(response.results),
     footprint: {
       readOnly: sanitizeFootprintSection(response.footprint?.readOnly),
