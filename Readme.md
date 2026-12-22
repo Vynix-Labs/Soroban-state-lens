@@ -103,6 +103,17 @@ The backlog is organized around the [phase:0](https://github.com/Vynix-Labs/Soro
 - **Phase 6 — History & Diff:** Capture snapshots, compute semantic diffs, and present history empty states and summary cards.
 - **Phase 7 — Polish & Tests:** Add component-level tests, pull-request templates, and other repository hygiene.
 
+### Desktop and CLI scope
+
+Decision proposed on 2026-12-21 for maintainer review:
+
+- **Desktop (Tauri):** Defer. The current milestones cover the web app and its
+  browser worker; a desktop package would need its own release plan.
+- **CLI (stellar-cli integration):** Defer. The current discovery and inspection
+  workflows run in the web app. CLI integration needs a separate scope and owner.
+
+Maintainers can confirm or revise both decisions when reviewing this proposal.
+
 ## **🤝 Contributing**
 
 The catalog and publishing checks are documented in the

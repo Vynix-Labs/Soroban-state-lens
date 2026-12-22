@@ -5,6 +5,7 @@ import type { SnapshotEntryDiff } from './diffSnapshotEntries'
 
 export interface SnapshotDiffExport {
   contractId: string
+  networkId?: string
   prevSnapshot: {
     id: string
     label: string | undefined
@@ -39,6 +40,7 @@ export interface SnapshotDiffExport {
 export function exportSnapshotDiff(
   prevSnapshot: ContractSnapshot,
   nextSnapshot: ContractSnapshot,
+  networkId?: string,
 ): SnapshotDiffExport {
   const diff = diffSnapshotEntries(
     prevSnapshot.ledgerData,
@@ -55,6 +57,7 @@ export function exportSnapshotDiff(
 
   return {
     contractId: prevSnapshot.contractId,
+    ...(networkId ? { networkId } : {}),
     prevSnapshot: {
       id: prevSnapshot.id,
       label: prevSnapshot.label,
@@ -85,11 +88,16 @@ export function downloadSnapshotDiff(
   prevSnapshot: ContractSnapshot,
   nextSnapshot: ContractSnapshot,
   filename?: string,
+  networkId?: string,
 ): void {
-  const exportData = exportSnapshotDiff(prevSnapshot, nextSnapshot)
+  const exportData = exportSnapshotDiff(prevSnapshot, nextSnapshot, networkId)
+  downloadSnapshotDiffExport(exportData, filename)
+}
+
+export function downloadSnapshotDiffExport(exportData: SnapshotDiffExport, filename?: string): void {
   const json = JSON.stringify(exportData, null, 2)
 
-  const defaultFilename = `snapshot-diff-${prevSnapshot.contractId.slice(0, 8)}-${Date.now()}.json`
+  const defaultFilename = `snapshot-diff-${exportData.contractId.slice(0, 8)}-${Date.now()}.json`
   const finalFilename = filename || defaultFilename
 
   const blob = new Blob([json], { type: 'application/json' })
