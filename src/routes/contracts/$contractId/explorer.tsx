@@ -21,10 +21,7 @@ import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLed
 import { ContractLoadStatus } from '../../../store/types'
 import { useLensStore, useSnapshots } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
-import {
-  dedupeExplorerKeys,
-  validateExplorerSearch,
-} from './-validateExplorerSearch'
+import { dedupeExplorerKeys, removeExplorerKey, validateExplorerSearch } from './-validateExplorerSearch'
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
 import type { Node } from '../../../types/node'
@@ -494,6 +491,32 @@ function ContractExplorer() {
       </header>
 
       {shareStatus && <p role="status">{shareStatus}</p>}
+      {search.mode === 'live' && keys.length > 0 && (
+        <section aria-label="Requested ledger keys" className="space-y-2">
+          <Heading size="sm" as="h2">Requested keys</Heading>
+          <ul className="space-y-1">
+            {keys.map((key, index) => (
+              <li key={key} className="flex items-center gap-3">
+                <code className="min-w-0 break-all text-xs">{key}</code>
+                <button
+                  type="button"
+                  aria-label={`Remove requested key ${index + 1}`}
+                  className="text-sm text-primary hover:underline"
+                  onClick={() => {
+                    void navigate({
+                      to: '/contracts/$contractId/explorer',
+                      params: { contractId },
+                      search: { keys: removeExplorerKey(search.keys, key), mode: search.mode },
+                    })
+                  }}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!isDemoMode &&
         (contractLoadStatus === ContractLoadStatus.SUCCESS ||
           contractLoadStatus === ContractLoadStatus.EMPTY) &&

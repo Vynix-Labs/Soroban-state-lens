@@ -11,12 +11,14 @@ export interface SnapshotDiffExport {
     label: string | undefined
     timestamp: number
     ledgerSequence: number
+    source?: 'fixture' | 'live'
   }
   nextSnapshot: {
     id: string
     label: string | undefined
     timestamp: number
     ledgerSequence: number
+    source?: 'fixture' | 'live'
   }
   diff: Array<SnapshotEntryDiff>
   summary: {
@@ -61,12 +63,14 @@ export function exportSnapshotDiff(
       label: prevSnapshot.label,
       timestamp: prevSnapshot.timestamp,
       ledgerSequence: prevSnapshot.ledgerSequence,
+      ...(prevSnapshot.source ? { source: prevSnapshot.source } : {}),
     },
     nextSnapshot: {
       id: nextSnapshot.id,
       label: nextSnapshot.label,
       timestamp: nextSnapshot.timestamp,
       ledgerSequence: nextSnapshot.ledgerSequence,
+      ...(nextSnapshot.source ? { source: nextSnapshot.source } : {}),
     },
     diff,
     summary,

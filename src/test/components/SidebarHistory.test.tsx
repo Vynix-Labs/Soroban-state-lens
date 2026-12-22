@@ -69,6 +69,18 @@ describe('Sidebar History Panel', () => {
     expect(screen.getByText(/Load a contract in the explorer/i)).toBeTruthy()
   })
 
+  it('swaps the selected comparison direction', () => {
+    const state = useLensStore.getState()
+    state.setActiveContractId('C1')
+    state.addSnapshot('C1', {}, 1)
+    state.addSnapshot('C1', {}, 2)
+    const [first, second] = state.getSnapshots('C1')
+    render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
+    fireEvent.click(screen.getByText('Swap comparison direction'))
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare from snapshot').value).toBe(second.id)
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare to snapshot').value).toBe(first.id)
+  })
+
   it('resets comparison picks when the active contract changes', () => {
     const state = useLensStore.getState()
     state.setActiveContractId('C1')
