@@ -18,6 +18,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { SnapshotDiffDetails } from '../explorer/SnapshotDiffDetails'
+import { SnapshotDiffFilter } from '../explorer/SnapshotDiffFilter'
 import { SnapshotDetail } from '../explorer/SnapshotDetail'
 import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
@@ -686,6 +687,16 @@ function HistoryPanel() {
               </label>
             </div>
 
+            <button type="button" disabled={!comparisonPreviousSnapshot || !comparisonNextSnapshot}
+              onClick={() => {
+                if (!comparisonPreviousSnapshot || !comparisonNextSnapshot) return
+                setPreviousSnapshotId(comparisonNextSnapshot.id)
+                setNextSnapshotId(comparisonPreviousSnapshot.id)
+              }}
+              className="text-sm text-primary">
+              Swap comparison direction
+            </button>
+
             {/* Counts Grid */}
             {!incompleteSnapshot && (
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -726,6 +737,9 @@ function HistoryPanel() {
 
             {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
               <SnapshotDiffDetails from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
+            )}
+            {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
+              <SnapshotDiffFilter from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
             )}
             {!incompleteSnapshot && comparison?.diff.some((row) => row.status !== 'unchanged') && (
               <section aria-label="Changed keys">

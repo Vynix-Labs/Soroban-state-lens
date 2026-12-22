@@ -102,6 +102,7 @@ export interface ContractSnapshot {
   incomplete?: boolean
   rejectedEntryCount?: number
   label?: string
+  source?: 'fixture' | 'live'
 }
 
 export const DEFAULT_SNAPSHOT_RETENTION_LIMIT = 25
