@@ -12,7 +12,10 @@ import { isContractId } from '../../lib/validation/isContractId'
 import { useLensStore } from '../../store/lensStore'
 import { ContractSpecLoadStatus } from '../../store/types'
 import { contractSpecKey } from '../../store/contractSpecSlice'
-import { buildInspectBreadcrumb, inspectAncestorPaths } from './buildInspectBreadcrumb'
+import {
+  buildInspectBreadcrumb,
+  inspectAncestorPaths,
+} from './buildInspectBreadcrumb'
 import { InspectorEnum } from './InspectorEnum'
 import { LocalDemoNotice } from './LocalDemoNotice'
 import type { LedgerEntry } from '../../store/types'
@@ -145,9 +148,13 @@ export function InspectShell({
       undefined,
     ),
   )
-  const isPinned = useLensStore((state) => state.getWatchlistForContract(normalizedContractId || contractId)
-    .some((item) => item.keyPath === entry?.key))
+  const isPinned = useLensStore((state) =>
+    state
+      .getWatchlistForContract(normalizedContractId || contractId)
+      .some((item) => item.keyPath === entry?.key),
+  )
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const copiedResetTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inspectedContractId = normalizedContractId || contractId
@@ -257,7 +264,14 @@ export function InspectShell({
       return
     }
 
-    await navigator.clipboard.writeText(entry.rawXdr)
+    setCopyError(false)
+    try {
+      await navigator.clipboard.writeText(entry.rawXdr)
+    } catch {
+      setCopied(false)
+      setCopyError(true)
+      return
+    }
     setCopied(true)
 
     if (copiedResetTimeout.current !== null) {
@@ -271,12 +285,12 @@ export function InspectShell({
   }
 
   const breadcrumb = buildInspectBreadcrumb(contractId, keyPath)
-  const ancestorPaths = entry && isNodeLike(entry.value)
-    ? inspectAncestorPaths(entry.key, keyPath).filter((path) =>
-        Boolean(resolveNodeAtPath(entry.value as Node, entry.key, path)),
-      )
-    : []
-
+  const ancestorPaths =
+    entry && isNodeLike(entry.value)
+      ? inspectAncestorPaths(entry.key, keyPath).filter((path) =>
+          Boolean(resolveNodeAtPath(entry.value as Node, entry.key, path)),
+        )
+      : []
 
   return (
     <div className="flex flex-col gap-6 p-6 lg:p-10 max-w-6xl mx-auto w-full">
@@ -353,7 +367,9 @@ export function InspectShell({
                 : specLoadStatus === ContractSpecLoadStatus.ERROR
                   ? 'Retry spec load'
                   : hasSpec
-                    ? specSource?.kind === 'upload' ? 'Reload from network' : 'Reload spec'
+                    ? specSource?.kind === 'upload'
+                      ? 'Reload from network'
+                      : 'Reload spec'
                     : 'Load contract spec'}
             </Button>
           </div>
@@ -391,7 +407,8 @@ export function InspectShell({
           ) : null}
           {specSource?.kind === 'upload' && specLoadError && (
             <p role="alert" className="text-sm text-red-400">
-              Network reload failed: {specLoadError}. The uploaded spec is still active.
+              Network reload failed: {specLoadError}. The uploaded spec is still
+              active.
             </p>
           )}
           {specLoadStatus === ContractSpecLoadStatus.SUCCESS && hasSpec ? (
@@ -472,21 +489,28 @@ export function InspectShell({
             <Link
               to="/contracts/$contractId/explorer"
               params={{ contractId }}
-              search={{ keys: '', mode: isSampleContractId(contractId) ? 'demo' : 'live' }}
+              search={{
+                keys: '',
+                mode: isSampleContractId(contractId) ? 'demo' : 'live',
+              }}
               className="text-primary"
             >
               {breadcrumb.segments[0].label}
             </Link>
             {ancestorPaths.map((path, index) => {
               const current = index === ancestorPaths.length - 1
-              const label = index === 0
-                ? buildInspectBreadcrumb('', path).segments.at(-1)?.label ?? path
-                : path.slice(path.lastIndexOf('.') + 1)
+              const label =
+                index === 0
+                  ? (buildInspectBreadcrumb('', path).segments.at(-1)?.label ??
+                    path)
+                  : path.slice(path.lastIndexOf('.') + 1)
               return (
                 <span key={path} className="flex items-center gap-1">
                   <span aria-hidden="true">/</span>
                   {current ? (
-                    <span aria-current="page" title={path}>{label}</span>
+                    <span aria-current="page" title={path}>
+                      {label}
+                    </span>
                   ) : (
                     <Link
                       to="/contracts/$contractId/inspect/$keyPath"
@@ -502,14 +526,23 @@ export function InspectShell({
             })}
           </>
         ) : (
-          <>{breadcrumb.segments.map((segment, index) => (
-            <span key={`${index}-${segment.label}`}>
-              {index > 0 ? ' / ' : ''}
-              <span aria-current={index === breadcrumb.segments.length - 1 ? 'page' : undefined} title={segment.title ?? segment.label}>
-                {segment.label}
+          <>
+            {breadcrumb.segments.map((segment, index) => (
+              <span key={`${index}-${segment.label}`}>
+                {index > 0 ? ' / ' : ''}
+                <span
+                  aria-current={
+                    index === breadcrumb.segments.length - 1
+                      ? 'page'
+                      : undefined
+                  }
+                  title={segment.title ?? segment.label}
+                >
+                  {segment.label}
+                </span>
               </span>
-            </span>
-          ))}</>
+            ))}
+          </>
         )}
       </nav>
 
@@ -565,11 +598,18 @@ export function InspectShell({
       {inspectedNode && entry && keyPath !== entry.key ? (
         <Card>
           <section aria-label="Selected value" className="p-6 space-y-2">
-            <Heading size="sm" as="h2">Selected value</Heading>
+            <Heading size="sm" as="h2">
+              Selected value
+            </Heading>
             <p className="text-sm text-text-muted">
-              Type: {inspectedNode.kind === 'primitive' ? inspectedNode.scType : inspectedNode.kind}
+              Type:{' '}
+              {inspectedNode.kind === 'primitive'
+                ? inspectedNode.scType
+                : inspectedNode.kind}
             </p>
-            <code className="text-white break-all">{formatStorageKeyPreview(inspectedNode)}</code>
+            <code className="text-white break-all">
+              {formatStorageKeyPreview(inspectedNode)}
+            </code>
           </section>
         </Card>
       ) : null}
@@ -742,7 +782,13 @@ export function InspectShell({
                 {copied ? 'Copied!' : 'Copy'}
               </Button>
             </div>
-            <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto">
+            {copyError && (
+              <p role="alert">
+                Could not copy XDR. Select the raw text below to copy it
+                manually.
+              </p>
+            )}
+            <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto select-text">
               <code className="text-xs text-text-secondary font-mono break-words">
                 {entry.rawXdr || 'Raw XDR is not available for this entry.'}
               </code>
