@@ -96,6 +96,15 @@ export function DiscoveryStateView({
     onRetry?.()
   }, [onRetry])
 
+  const [copyFeedback, setCopyFeedback] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyFeedback('Footprint key copied.')
+    } catch {
+      setCopyFeedback('Could not copy the footprint key.')
+    }
+  }
   const keys = useMemo(() => dedupeDiscoveryKeys(state.keys), [state.keys])
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
   useEffect(() => {
@@ -228,7 +237,7 @@ export function DiscoveryStateView({
         className="sr-only"
       >
         Discovery complete. {keys.length} key{keys.length === 1 ? '' : 's'}{' '}
-        found.
+        found. {copyFeedback}
       </p>
       <div className="space-y-4">
         <Heading
@@ -302,6 +311,13 @@ export function DiscoveryStateView({
                       aria-label="Add to watchlist"
                     />
                   </div>
+                  <button
+                    type="button"
+                    aria-label={'Copy footprint key ' + (idx + 1)}
+                    onClick={() => void copyKey(item.keyPath)}
+                  >
+                    Copy key
+                  </button>
                 </div>
               </Card>
             ))

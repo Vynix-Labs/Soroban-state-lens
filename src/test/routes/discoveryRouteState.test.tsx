@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import {
   DiscoveryStateView,
@@ -11,12 +11,22 @@ it('opens only selected compatible footprint keys', () => {
   const first = makeContractDataFixture('first')
   const second = makeContractDataFixture('second')
   const open = vi.fn()
-  render(<DiscoveryStateView contractId={first.contractId} onOpenInExplorer={open}
-    state={buildDiscoveryLoadState({ keys: [
-      { keyPath: first.keyXdr, type: 'Read' }, { keyPath: second.keyXdr, type: 'Read' },
-    ] })} />)
+  render(
+    <DiscoveryStateView
+      contractId={first.contractId}
+      onOpenInExplorer={open}
+      state={buildDiscoveryLoadState({
+        keys: [
+          { keyPath: first.keyXdr, type: 'Read' },
+          { keyPath: second.keyXdr, type: 'Read' },
+        ],
+      })}
+    />,
+  )
   const selections = screen.getAllByRole('checkbox')
-  expect(selections.every((selection) => (selection as HTMLInputElement).checked)).toBe(true)
+  expect(
+    selections.every((selection) => (selection as HTMLInputElement).checked),
+  ).toBe(true)
   fireEvent.click(selections[0])
   fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' }))
   expect(open).toHaveBeenCalledWith([second.keyXdr])
@@ -56,8 +66,7 @@ const hasUnsavedDiscoveryEdits = ({
 }: {
   transactionDraft?: string
   argumentDraft?: string
-}) =>
-  Boolean(transactionDraft?.trim().length || argumentDraft?.trim().length)
+}) => Boolean(transactionDraft?.trim().length || argumentDraft?.trim().length)
 
 describe('discovery route state', () => {
   it('renders loading, empty, error, and success states from route data', () => {
@@ -159,4 +168,29 @@ describe('discovery route state', () => {
       }),
     ).toBe(true)
   })
+})
+
+it('copies the exact second footprint key', async () => {
+  const first = makeContractDataFixture('first')
+  const second = makeContractDataFixture('second')
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  render(
+    <DiscoveryStateView
+      state={buildDiscoveryLoadState({
+        keys: [
+          { keyPath: first.keyXdr, type: 'Read-only' },
+          { keyPath: second.keyXdr, type: 'Read-only' },
+        ],
+      })}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Copy footprint key 2' }))
+  expect(writeText).toHaveBeenCalledWith(second.keyXdr)
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toContain(
+      'Footprint key copied.',
+    ),
+  )
+  vi.unstubAllGlobals()
 })
