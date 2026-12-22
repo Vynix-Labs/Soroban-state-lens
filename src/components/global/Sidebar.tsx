@@ -513,10 +513,7 @@ function HistoryPanel() {
   if (!activeContractId) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center px-4 font-mono select-none">
-        <HistoryIcon
-          size={36}
-          className="text-text-muted mb-4 opacity-40 animate-pulse"
-        />
+        <HistoryIcon size={36} className="text-text-muted mb-4 opacity-40 animate-pulse" />
         <div className="text-white text-xs font-semibold uppercase tracking-wider mb-2">
           No Active Contract
         </div>
@@ -716,6 +713,19 @@ function HistoryPanel() {
                   </span>
                 </div>
               </div>
+            )}
+
+            {!incompleteSnapshot && comparison?.diff.some((row) => row.status !== 'unchanged') && (
+              <section aria-label="Changed keys">
+                <h3 className="text-sm font-medium">Changed keys</h3>
+                <ul className="max-h-48 overflow-y-auto space-y-1 text-xs">
+                  {comparison.diff.filter((row) => row.status !== 'unchanged').map((row) => (
+                    <li key={row.key}><span className="text-text-muted">{row.status}</span>{' '}
+                      <code className="break-all">{row.key}</code>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             <div className="pt-2 flex gap-2">
