@@ -35,3 +35,8 @@ export function dedupeExplorerKeys(value: string): string {
     })
     .join(',')
 }
+
+export function addExplorerKey(keys: ReadonlyArray<string>, key: string, limit: number): string | null {
+  const unique = [...new Set([...keys, key])]
+  return unique.length > limit ? null : unique.join(',')
+}
