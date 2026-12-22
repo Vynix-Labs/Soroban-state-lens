@@ -85,16 +85,30 @@ export function VirtualizedTreeList({
     }
   }
 
-  const moveFocus = (direction: 'up' | 'down') => {
+  const moveFocus = (direction: 'up' | 'down' | 'left' | 'right') => {
     if (rows.length === 0) {
       return
     }
 
-    const delta = direction === 'down' ? 1 : -1
-    const nextIndex = Math.min(
-      rows.length - 1,
-      Math.max(0, focusedRowIndex + delta),
-    )
+    const row = rows.at(focusedRowIndex)
+    if (!row) return
+    if (direction === 'right' && row.hasChildren && !expandedIds.has(row.id)) {
+      onToggleExpand?.(row.id)
+      return
+    }
+    if (direction === 'left' && row.hasChildren && expandedIds.has(row.id)) {
+      onToggleExpand?.(row.id)
+      return
+    }
+    let nextIndex = focusedRowIndex
+    if (direction === 'right' && row.hasChildren && expandedIds.has(row.id)) {
+      if (rows[focusedRowIndex + 1]?.parentId === row.id) nextIndex += 1
+    } else if (direction === 'left') {
+      const parent = rows.findIndex((candidate) => candidate.id === row.parentId)
+      if (parent >= 0) nextIndex = parent
+    } else if (direction === 'up' || direction === 'down') {
+      nextIndex = Math.min(rows.length - 1, Math.max(0, focusedRowIndex + (direction === 'down' ? 1 : -1)))
+    }
 
     if (nextIndex === focusedRowIndex) {
       return
