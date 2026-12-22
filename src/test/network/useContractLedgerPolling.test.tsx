@@ -51,6 +51,24 @@ describe('useContractLedgerPolling', () => {
     expect(stop).toHaveBeenCalledTimes(3)
   })
 
+  it('keeps polling the head while entry refresh is paused', () => {
+    const start = vi.spyOn(ledgerPoller, 'startLedgerHeadPoll').mockReturnValue(vi.fn())
+    const refreshActiveKeys = vi.fn().mockResolvedValue(undefined)
+    const initialProps = {
+      contractId: 'C123', keys: ['key'], rpcUrl: 'https://rpc.example',
+      refreshActiveKeys, paused: true,
+    }
+    const { rerender } = renderHook((props) => useContractLedgerPolling(props), { initialProps })
+    const onLedgerChange = start.mock.calls[0][0].onLedgerChange
+    act(() => onLedgerChange(100))
+    act(() => onLedgerChange(101))
+    expect(refreshActiveKeys).not.toHaveBeenCalled()
+    rerender({ ...initialProps, paused: false })
+    act(() => onLedgerChange(102))
+    expect(refreshActiveKeys).toHaveBeenCalledTimes(1)
+    expect(start).toHaveBeenCalledTimes(1)
+  })
+
   it('does not start live RPC polling for the local demo contract', () => {
     const start = vi.spyOn(ledgerPoller, 'startLedgerHeadPoll')
     const refreshActiveKeys = vi.fn().mockResolvedValue(undefined)

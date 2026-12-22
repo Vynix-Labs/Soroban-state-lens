@@ -30,8 +30,10 @@ vi.mock('@stellar/design-system', () => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
-    <a {...props}>{children}</a>
+  Link: ({ children, search, ...props }: React.ComponentProps<'a'> & {
+    search?: { keys: string; mode: string }
+  }) => (
+    <a {...props} data-keys={search?.keys} data-mode={search?.mode}>{children}</a>
   ),
 }))
 
@@ -47,6 +49,20 @@ describe('InspectShell', () => {
     expirationLedger: 1235000,
     rawXdr: 'known-entry-xdr',
   }
+
+  it('returns to the original Explorer query', () => {
+    render(
+      <InspectShell
+        contractId="C123"
+        normalizedContractId="C123"
+        keyPath="/state/ledger"
+        explorerSearch={{ keys: 'first,second', mode: 'live' }}
+      />,
+    )
+    const link = screen.getByLabelText('Back to explorer')
+    expect(link.getAttribute('data-keys')).toBe('first,second')
+    expect(link.getAttribute('data-mode')).toBe('live')
+  })
 
   it('renders contract and key path context', () => {
     useLensStore.setState({
@@ -70,6 +86,66 @@ describe('InspectShell', () => {
     expect(screen.getByText('1235000')).toBeTruthy()
     expect(screen.getByText(storedEntry.rawXdr)).toBeTruthy()
     expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('lists parsed callable function signatures without execution actions', () => {
+    const transfer = new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'transfer',
+      inputs: [
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'recipient',
+          type: xdr.ScSpecTypeDef.scSpecTypeAddress(),
+        }),
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'amount',
+          type: xdr.ScSpecTypeDef.scSpecTypeI128(),
+        }),
+      ],
+      outputs: [xdr.ScSpecTypeDef.scSpecTypeBool()],
+    })
+    const balance = new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'balance',
+      inputs: [
+        new xdr.ScSpecFunctionInputV0({
+          doc: '',
+          name: 'account',
+          type: xdr.ScSpecTypeDef.scSpecTypeAddress(),
+        }),
+      ],
+      outputs: [xdr.ScSpecTypeDef.scSpecTypeI128()],
+    })
+    const extracted = extractContractspecv0(
+      createContractSpecWasm([
+        xdr.ScSpecEntry.scSpecEntryFunctionV0(transfer),
+        xdr.ScSpecEntry.scSpecEntryFunctionV0(balance),
+      ]),
+    )
+    if (!extracted.ok) throw new Error('Fixture extraction failed')
+    const parsed = parseContractSpec(extracted.payload)
+    if (!parsed.ok) throw new Error(parsed.reason)
+    useLensStore.getState().setContractSpec('C123', parsed.spec)
+
+    render(
+      <InspectShell
+        contractId="C123"
+        normalizedContractId="C123"
+        keyPath="/state/ledger"
+      />,
+    )
+
+    const functions = screen.getByRole('list', {
+      name: 'Callable functions',
+    })
+    expect(functions.textContent).toContain(
+      'transfer(recipient: address, amount: i128) -> bool',
+    )
+    expect(functions.textContent).toContain('balance(account: address) -> i128')
+    expect(screen.queryByRole('button', { name: 'transfer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'balance' })).toBeNull()
   })
 
   it('records an explicit compatible struct for a selected vector key', () => {
