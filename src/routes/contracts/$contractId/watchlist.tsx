@@ -1,9 +1,11 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { nextWatchlistFocusKey } from './-watchlistFocus'
 import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 import type { WatchlistItem } from '../../../store/types'
 
@@ -37,6 +39,16 @@ function WatchlistRoute() {
     const timer = setTimeout(() => setUndo(null), 8000)
     return () => clearTimeout(timer)
   }, [undo])
+  const actions = useRef(new Map<string, HTMLSpanElement>())
+  const emptyHeading = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef<{ key: string | null } | null>(null)
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return
+    const { key } = pendingFocus.current
+    pendingFocus.current = null
+    if (key) actions.current.get(key)?.querySelector('button')?.focus()
+    else emptyHeading.current?.focus()
+  })
   const [copyStatus, setCopyStatus] = useState('')
   const copyKey = async (key: string) => {
     try {
@@ -55,6 +67,7 @@ function WatchlistRoute() {
   }
 
   const handleRemove = (item: WatchlistItem) => {
+    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((entry) => entry.keyPath), item.keyPath) }
     removeFromWatchlist(normalizedContractId, item.keyPath)
     setUndo({ item, networkId })
   }
@@ -84,9 +97,9 @@ function WatchlistRoute() {
       {watchlistItems.length === 0 ? (
         <Card>
           <div className="p-6 space-y-4">
-            <Heading size="sm" as="h2" className="text-white font-bold">
-              No saved watchlist items
-            </Heading>
+            <div ref={emptyHeading} tabIndex={-1}>
+              <Heading size="sm" as="h2" className="text-white font-bold">No saved watchlist items</Heading>
+            </div>
             <p className="text-text-muted text-sm">
               You do not have any pinned keys for this contract yet. Navigate
               from discovery or inspect a key to add items to the watchlist.
@@ -101,7 +114,7 @@ function WatchlistRoute() {
                 <div className="min-w-0">
                   <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
-                    Pinned {new Date(item.timestamp).toLocaleString()}
+                    Pinned <PinnedTime timestamp={item.timestamp} />
                   </div>
                 </div>
 
@@ -119,13 +132,16 @@ function WatchlistRoute() {
                   >
                     Inspect
                   </Button>
-                  <Button
+                  <span ref={(element) => {
+                    if (element) actions.current.set(item.keyPath, element)
+                    else actions.current.delete(item.keyPath)
+                  }}><Button
                     variant="secondary"
                     size="sm"
                     onClick={() => handleRemove(item)}
                   >
                     Remove
-                  </Button>
+                  </Button></span>
                 </div>
               </div>
             </Card>
