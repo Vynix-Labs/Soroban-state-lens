@@ -615,6 +615,12 @@ describe('InspectShell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to watchlist' }))
 
     expect(addToWatchlist).toHaveBeenCalledWith('C123', '/state/ledger')
+    expect(screen.getByRole('button', { name: 'Pinned to watchlist' }).hasAttribute('disabled')).toBe(true)
+    act(() => {
+      const networkConfig = useLensStore.getState().networkConfig
+      useLensStore.setState({ networkConfig: { ...networkConfig, networkId: 'another-network' } })
+    })
+    expect(screen.getByRole('button', { name: 'Add to watchlist' })).toBeTruthy()
   })
 
   it('pins padded route IDs to the normalized contract watchlist bucket', () => {
@@ -641,7 +647,7 @@ describe('InspectShell', () => {
     ).toHaveLength(0)
   })
 
-  it('shows feedback when the pinned key already exists', () => {
+  it('marks an existing pin before attempting to add it', () => {
     useLensStore.setState({
       watchlist: {
         futurenet: {
@@ -661,9 +667,8 @@ describe('InspectShell', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to watchlist' }))
-
-    expect(screen.getByRole('status').textContent).toBe('Already in watchlist.')
+    expect(screen.getByRole('button', { name: 'Pinned to watchlist' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('status').textContent).toBe('Pinned')
     expect(
       useLensStore.getState().getWatchlistForContract('C123'),
     ).toHaveLength(1)
