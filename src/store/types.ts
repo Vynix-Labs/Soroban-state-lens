@@ -185,6 +185,7 @@ export interface WatchlistSlice {
   watchlist: NetworkScopedContractBuckets<Array<WatchlistItem>>
   addToWatchlist: (contractId: string, keyPath: string) => boolean
   removeFromWatchlist: (contractId: string, keyPath: string) => void
+  restoreWatchlistItem: (item: WatchlistItem) => void
   getWatchlistForContract: (contractId: string) => Array<WatchlistItem>
   clearWatchlist: (contractId: string) => void
 }
