@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
 import { Button, Card, Heading, IconButton } from '@stellar/design-system'
 import { InvocationArguments } from '../../../components/discovery/InvocationArguments'
+import { FootprintKeyPreview } from '../../../components/discovery/FootprintKeyPreview'
 import { decodeInvocationPreview } from '../../../lib/network/decodeInvocationPreview'
 import { normalizeFootprintKeys } from '../../../lib/network/normalizeFootprintKeys'
 import { simulateTransaction } from '../../../lib/network/simulateTransaction'
@@ -227,9 +228,7 @@ export function DiscoveryStateView({
               <Card key={`${item.keyPath}-${idx}`}>
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-mono text-white truncate">
-                      {item.keyPath}
-                    </div>
+                    <FootprintKeyPreview keyPath={item.keyPath} />
                     <div className="text-xs text-text-muted mt-1">
                       {item.type}
                     </div>
