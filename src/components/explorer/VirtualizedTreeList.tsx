@@ -85,16 +85,14 @@ export function VirtualizedTreeList({
     }
   }
 
-  const moveFocus = (direction: 'up' | 'down') => {
+  const moveFocus = (direction: 'up' | 'down' | 'first' | 'last') => {
     if (rows.length === 0) {
       return
     }
 
-    const delta = direction === 'down' ? 1 : -1
-    const nextIndex = Math.min(
-      rows.length - 1,
-      Math.max(0, focusedRowIndex + delta),
-    )
+    const nextIndex = direction === 'first' ? 0 : direction === 'last'
+      ? rows.length - 1
+      : Math.min(rows.length - 1, Math.max(0, focusedRowIndex + (direction === 'down' ? 1 : -1)))
 
     if (nextIndex === focusedRowIndex) {
       return

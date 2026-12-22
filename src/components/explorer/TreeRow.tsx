@@ -15,7 +15,7 @@ interface TreeRowProps {
   rowRef?: Ref<HTMLDivElement>
   onToggleExpand?: (rowId: string) => void
   onActivate?: (row: FlatTreeRow) => void
-  onKeyNavigate?: (direction: 'up' | 'down') => void
+  onKeyNavigate?: (direction: 'up' | 'down' | 'first' | 'last') => void
   onFocus?: () => void
 }
 
@@ -156,6 +156,18 @@ export function TreeRow({
     if (event.key === 'ArrowUp') {
       event.preventDefault()
       onKeyNavigate?.('up')
+      return
+    }
+
+    if (event.key === 'Home') {
+      event.preventDefault()
+      onKeyNavigate?.('first')
+      return
+    }
+
+    if (event.key === 'End') {
+      event.preventDefault()
+      onKeyNavigate?.('last')
       return
     }
 
