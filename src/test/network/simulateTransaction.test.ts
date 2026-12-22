@@ -521,3 +521,14 @@ describe('simulateTransaction request helper', () => {
     expect(result.error).toContain('Invalid JSON-RPC')
   })
 })
+
+it('preserves decimal resource fees without numeric conversion', () => {
+  expect(
+    simulateTransactionAdapter({ minResourceFee: '90071992547409931234' })
+      .minResourceFee,
+  ).toBe('90071992547409931234')
+  expect(
+    simulateTransactionAdapter({ minResourceFee: 'invalid' }).minResourceFee,
+  ).toBeUndefined()
+  expect(simulateTransactionAdapter({}).minResourceFee).toBeUndefined()
+})

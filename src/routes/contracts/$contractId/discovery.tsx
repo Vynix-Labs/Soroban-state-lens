@@ -354,6 +354,7 @@ export function DiscoveryRoute() {
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const [simulatedFunction, setSimulatedFunction] = useState('')
   const [simulatedLedger, setSimulatedLedger] = useState<number | null>(null)
+  const [resourceFee, setResourceFee] = useState<string | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
   const [state, setState] = useState(() =>
     buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -584,6 +585,7 @@ export function DiscoveryRoute() {
       })
       setSimulatedFunction(requestedFunctionName.trim())
       setSimulatedLedger(result.latestLedger ?? null)
+      setResourceFee(result.minResourceFee ?? null)
       setState(
         buildDiscoveryLoadState({
           status: keys.length > 0 ? 'success' : 'empty',
@@ -757,6 +759,9 @@ export function DiscoveryRoute() {
           <Heading size="sm" as="h2" className="font-mono text-white">
             {simulatedFunction}
           </Heading>
+          {resourceFee !== null && (
+            <span>Minimum resource fee: {resourceFee} stroops</span>
+          )}
           {simulatedLedger !== null ? (
             <span
               data-testid="simulation-ledger"
