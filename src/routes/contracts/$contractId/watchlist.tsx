@@ -2,6 +2,7 @@ import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 import { nextWatchlistFocusKey } from './-watchlistFocus'
@@ -96,7 +97,7 @@ function WatchlistRoute() {
                 <div className="min-w-0">
                   <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
-                    Pinned {new Date(item.timestamp).toLocaleString()}
+                    Pinned <PinnedTime timestamp={item.timestamp} />
                   </div>
                 </div>
 
