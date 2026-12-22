@@ -12,6 +12,14 @@ export function validateExplorerSearch(
   }
 }
 
+export function removeExplorerKey(keys: string, removedKey: string): string {
+  return keys
+    .split(',')
+    .map((key) => key.trim())
+    .filter((key) => key !== removedKey)
+    .join(',')
+}
+
 export function dedupeExplorerKeys(value: string): string {
   const seen = new Set<string>()
   return value
