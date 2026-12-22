@@ -70,3 +70,17 @@ describe('InvocationArguments', () => {
     expect(screen.getByText('This invocation has no arguments.')).toBeTruthy()
   })
 })
+
+it('copies the original second argument even when its preview is bounded', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  decode.mockResolvedValue(numeric(42))
+  const second = 'A'.repeat(65537)
+  render(<InvocationArguments argumentXdr={['first', second]} />)
+  await screen.findByText(
+    'Argument exceeds the 64 KiB encoded XDR preview limit.',
+  )
+  screen.getByRole('button', { name: 'Copy argument 2 XDR' }).click()
+  expect(writeText).toHaveBeenCalledWith(second)
+  vi.unstubAllGlobals()
+})
