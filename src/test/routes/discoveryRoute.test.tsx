@@ -627,3 +627,27 @@ describe('Discovery route', () => {
     )
   })
 })
+
+it('cancels a pending simulation and keeps the draft for resubmission', async () => {
+  resetStore()
+  vi.stubGlobal('fetch', vi.fn())
+  vi.mocked(fetch).mockImplementation(
+    () => new Promise<Response>(() => undefined),
+  )
+  renderDiscoveryRoute()
+  await fillValidForm()
+  fireEvent.click(screen.getByRole('button', { name: 'Simulate transaction' }))
+  await waitFor(() =>
+    expect(getRpcPayloads('simulateTransaction')).toHaveLength(1),
+  )
+  const [, init] = getRpcPayloads('simulateTransaction')[0]
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(init?.signal?.aborted).toBe(true)
+  expect(screen.getByLabelText('Transaction XDR')).toHaveProperty(
+    'value',
+    VALID_TRANSACTION_XDR,
+  )
+  expect(
+    screen.getByRole('button', { name: 'Simulate transaction' }),
+  ).toHaveProperty('disabled', false)
+})

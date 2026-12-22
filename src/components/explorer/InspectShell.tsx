@@ -154,6 +154,7 @@ export function InspectShell({
       .some((item) => item.keyPath === entry?.key),
   )
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const copiedResetTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inspectedContractId = normalizedContractId || contractId
@@ -268,7 +269,14 @@ export function InspectShell({
       return
     }
 
-    await navigator.clipboard.writeText(entry.rawXdr)
+    setCopyError(false)
+    try {
+      await navigator.clipboard.writeText(entry.rawXdr)
+    } catch {
+      setCopied(false)
+      setCopyError(true)
+      return
+    }
     setCopied(true)
 
     if (copiedResetTimeout.current !== null) {
@@ -789,7 +797,13 @@ export function InspectShell({
                 {copied ? 'Copied!' : 'Copy'}
               </Button>
             </div>
-            <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto">
+            {copyError && (
+              <p role="alert">
+                Could not copy XDR. Select the raw text below to copy it
+                manually.
+              </p>
+            )}
+            <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto select-text">
               <code className="text-xs text-text-secondary font-mono break-words">
                 {entry.rawXdr || 'Raw XDR is not available for this entry.'}
               </code>
