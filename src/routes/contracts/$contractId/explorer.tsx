@@ -9,6 +9,7 @@ import {
   flattenTree,
 } from '../../../lib/tree/flattenTree'
 import { filterTreeRoots } from '../../../lib/tree/filterTreeRoots'
+import { findMissingLedgerKeys } from '../../../lib/network/findMissingLedgerKeys'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
 import {
   DEMO_COUNTER_ENTRY_KEY,
@@ -268,6 +269,11 @@ function ContractExplorer() {
     [search.keys],
   )
 
+  const missingKeys = useMemo(
+    () => findMissingLedgerKeys(keys, ledgerEntries),
+    [keys, ledgerEntries],
+  )
+
   const handleAddManualKey = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setManualKeyError(null)
@@ -480,6 +486,18 @@ function ContractExplorer() {
           </Button>
         </div>
       </header>
+
+      {!isDemoMode &&
+        (contractLoadStatus === ContractLoadStatus.SUCCESS ||
+          contractLoadStatus === ContractLoadStatus.EMPTY) &&
+        missingKeys.length > 0 && (
+          <section aria-label="Keys missing from RPC response" className="space-y-2">
+            <Heading size="sm" as="h2">Keys missing from RPC response</Heading>
+            <ul className="space-y-1">
+              {missingKeys.map((key) => <li key={key}><code className="break-all text-xs">{key}</code></li>)}
+            </ul>
+          </section>
+        )}
 
             {!isDemoMode && (
               <form onSubmit={handleAddManualKey} className="space-y-2">
