@@ -17,8 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { downloadSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
-import { diffSnapshotEntries } from '../../lib/diff/diffSnapshotEntries'
+import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { formatLedgerSequence } from '../../lib/format/formatLedgerSequence'
 import { useLensStore, useSnapshots } from '../../store/lensStore'
@@ -438,7 +437,7 @@ function HistoryPanel() {
       comparisonNextSnapshot &&
       !incompleteSnapshot
     ) {
-      downloadSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
+      if (comparison) downloadSnapshotDiffExport(comparison)
     }
   }
 
@@ -455,22 +454,33 @@ function HistoryPanel() {
     removeSnapshot(activeContractId, snapshotId)
   }
 
-  const diffRows = useMemo(() => {
-    if (!comparisonPreviousSnapshot || !comparisonNextSnapshot || incompleteSnapshot) return []
-    return diffSnapshotEntries(comparisonPreviousSnapshot.ledgerData, comparisonNextSnapshot.ledgerData)
+  const comparison = useMemo(() => {
+    if (
+      !comparisonPreviousSnapshot ||
+      !comparisonNextSnapshot ||
+      incompleteSnapshot
+    ) {
+      return null
+    }
+    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
   }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot])
 
   const diffSummary = useMemo(() => {
-    if (!comparisonPreviousSnapshot || !comparisonNextSnapshot || incompleteSnapshot) return null
-    const counts = { created: 0, deleted: 0, modified: 0, unchanged: 0 }
-    for (const row of diffRows) counts[row.status]++
+    if (!comparison || !comparisonPreviousSnapshot || !comparisonNextSnapshot) return null
+    const prev = comparisonPreviousSnapshot
+    const next = comparisonNextSnapshot
     return {
-      ...counts,
-      prevLabel: comparisonPreviousSnapshot.label || `Snapshot #${snapshots.indexOf(comparisonPreviousSnapshot) + 1}`,
-      nextLabel: comparisonNextSnapshot.label || `Snapshot #${snapshots.indexOf(comparisonNextSnapshot) + 1}`,
-      total: diffRows.length,
+      prevLabel: prev.label || `Snapshot #${snapshots.indexOf(prev) + 1}`,
+      nextLabel: next.label || `Snapshot #${snapshots.indexOf(next) + 1}`,
+      ...comparison.summary,
     }
-  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot, diffRows, snapshots])
+  }, [
+    comparison,
+    comparisonNextSnapshot,
+    comparisonPreviousSnapshot,
+    incompleteSnapshot,
+    snapshots,
+  ])
 
   if (!activeContractId) {
     return (
@@ -677,11 +687,11 @@ function HistoryPanel() {
               </div>
             )}
 
-            {!incompleteSnapshot && diffRows.some((row) => row.status !== 'unchanged') && (
+            {!incompleteSnapshot && comparison?.diff.some((row) => row.status !== 'unchanged') && (
               <section aria-label="Changed keys">
                 <h3 className="text-sm font-medium">Changed keys</h3>
                 <ul className="max-h-48 overflow-y-auto space-y-1 text-xs">
-                  {diffRows.filter((row) => row.status !== 'unchanged').map((row) => (
+                  {comparison.diff.filter((row) => row.status !== 'unchanged').map((row) => (
                     <li key={row.key}><span className="text-text-muted">{row.status}</span>{' '}
                       <code className="break-all">{row.key}</code>
                     </li>
