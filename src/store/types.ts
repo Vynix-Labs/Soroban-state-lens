@@ -187,6 +187,7 @@ export interface WatchlistSlice {
   addToWatchlist: (contractId: string, keyPath: string) => boolean
   removeFromWatchlist: (contractId: string, keyPath: string) => void
   setWatchlistLabel: (contractId: string, keyPath: string, label: string) => void
+  restoreWatchlistItem: (item: WatchlistItem) => void
   getWatchlistForContract: (contractId: string) => Array<WatchlistItem>
   clearWatchlist: (contractId: string) => void
 }
