@@ -685,6 +685,16 @@ function HistoryPanel() {
               </label>
             </div>
 
+            <button type="button" disabled={!comparisonPreviousSnapshot || !comparisonNextSnapshot}
+              onClick={() => {
+                if (!comparisonPreviousSnapshot || !comparisonNextSnapshot) return
+                setPreviousSnapshotId(comparisonNextSnapshot.id)
+                setNextSnapshotId(comparisonPreviousSnapshot.id)
+              }}
+              className="text-sm text-primary">
+              Swap comparison direction
+            </button>
+
             {/* Counts Grid */}
             {!incompleteSnapshot && (
               <div className="grid grid-cols-2 gap-2 text-xs">
