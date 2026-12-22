@@ -8,6 +8,7 @@ import {
   collectExpandableNodeIds,
   flattenTree,
 } from '../../../lib/tree/flattenTree'
+import { buildExplorerShareUrl } from '../../../lib/network/buildExplorerShareUrl'
 import { filterTreeRoots } from '../../../lib/tree/filterTreeRoots'
 import { findMissingLedgerKeys } from '../../../lib/network/findMissingLedgerKeys'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
@@ -206,6 +207,7 @@ function ContractExplorer() {
 
   const snapshots = useSnapshots(contractId)
   const addSnapshot = useLensStore((state) => state.addSnapshot)
+  const [shareStatus, setShareStatus] = useState('')
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
   const [durabilityFilter, setDurabilityFilter] = useState<DurabilityFilter>('All')
   const [refreshPaused, setRefreshPaused] = useState(false)
@@ -266,6 +268,15 @@ function ContractExplorer() {
     [search.keys],
   )
 
+  const handleCopyShareLink = async () => {
+    try {
+      const link = buildExplorerShareUrl(window.location.origin, window.location.pathname, search)
+      await navigator.clipboard.writeText(link)
+      setShareStatus('Explorer link copied.')
+    } catch {
+      setShareStatus('Could not copy the Explorer link.')
+    }
+  }
   const missingKeys = useMemo(
     () => findMissingLedgerKeys(keys, ledgerEntries),
     [keys, ledgerEntries],
@@ -468,6 +479,9 @@ function ContractExplorer() {
               Demo: counter 42 → 43
             </Button>
           )}
+          <Button variant="secondary" size="sm" onClick={() => void handleCopyShareLink()}>
+            Copy share link
+          </Button>
           {!isDemoMode && (
             <Button
               variant="secondary"
@@ -484,6 +498,7 @@ function ContractExplorer() {
         </div>
       </header>
 
+      {shareStatus && <p role="status">{shareStatus}</p>}
       {search.mode === 'live' && keys.length > 0 && (
         <section aria-label="Requested ledger keys" className="space-y-2">
           <Heading size="sm" as="h2">Requested keys</Heading>
