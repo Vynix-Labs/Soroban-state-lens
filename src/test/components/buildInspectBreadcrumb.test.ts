@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInspectBreadcrumb } from '../../components/explorer/buildInspectBreadcrumb'
+import { buildInspectBreadcrumb, inspectAncestorPaths } from '../../components/explorer/buildInspectBreadcrumb'
 
 describe('buildInspectBreadcrumb', () => {
   const contractId = 'CDR3Q7WWNW7UKCR2O5JTD3NT2XZCOWHUZYEYO5DUOWDRYZ7P7XN25QJD'
@@ -56,5 +56,17 @@ describe('buildInspectBreadcrumb', () => {
     const { segments } = buildInspectBreadcrumb('', 'counter')
     expect(segments[0].label).toBe('Contract')
     expect(segments[1].label).toBe('counter')
+  })
+})
+describe('inspectAncestorPaths', () => {
+  it('preserves the ledger root and builds each child path', () => {
+    expect(inspectAncestorPaths('root.key', 'root.key.item-0.entry-1-value')).toEqual([
+      'root.key', 'root.key.item-0', 'root.key.item-0.entry-1-value',
+    ])
+  })
+
+  it('rejects paths outside the root or with invalid child segments', () => {
+    expect(inspectAncestorPaths('root', 'other.item-0')).toEqual([])
+    expect(inspectAncestorPaths('root', 'root.bad')).toEqual([])
   })
 })
