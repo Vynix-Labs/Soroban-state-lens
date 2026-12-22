@@ -748,6 +748,11 @@ function HistoryPanel() {
                   >
                     {snap.label || `Snapshot #${idx + 1}`}
                   </span>
+                  {Boolean(snap.rejectedEntryCount) && (
+                    <span className="text-amber-400">
+                      {snap.rejectedEntryCount} entries discarded during restore
+                    </span>
+                  )}
                   <span className="text-[9px] text-text-muted flex gap-1.5 font-mono">
                     <span>L {formatLedgerSequence(snap.ledgerSequence)}</span>
                     <span>•</span>
