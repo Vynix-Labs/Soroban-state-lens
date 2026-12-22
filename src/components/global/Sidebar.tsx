@@ -391,6 +391,10 @@ function HistoryPanel() {
     null,
   )
   const [nextSnapshotId, setNextSnapshotId] = useState<string | null>(null)
+  useEffect(() => {
+    setPreviousSnapshotId(null)
+    setNextSnapshotId(null)
+  }, [activeContractId, networkId])
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
 
   const ledgerData = useLensStore((state) => state.ledgerData)
