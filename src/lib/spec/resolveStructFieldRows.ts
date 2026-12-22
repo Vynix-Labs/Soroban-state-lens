@@ -13,13 +13,38 @@ export function resolveStructFieldRows(
   struct: ContractSpecStruct,
   keyPath: string,
 ): Array<StructFieldRow> | undefined {
-  if (collection.kind !== 'vec' || (collection.omittedChildren ?? 0) > 0)
+  if (
+    (collection.kind !== 'vec' && collection.kind !== 'map') ||
+    (collection.omittedChildren ?? 0) > 0
+  )
     return undefined
   const names = struct.fields.map((field) => {
     const name = field.name()
     return typeof name === 'string' ? name : new TextDecoder().decode(name)
   })
   if (new Set(names).size !== names.length) return undefined
+  if (collection.kind === 'map') {
+    if (collection.entries.length !== names.length) return undefined
+    const seen = new Set<string>()
+    const rows: Array<StructFieldRow> = []
+    for (const [fieldIndex, field] of collection.entries.entries()) {
+      if (
+        field.key.kind !== 'primitive' ||
+        (field.key.scType !== 'symbol' && field.key.scType !== 'string') ||
+        typeof field.key.value !== 'string' ||
+        !names.includes(field.key.value) ||
+        seen.has(field.key.value)
+      )
+        return undefined
+      seen.add(field.key.value)
+      rows.push({
+        label: field.key.value,
+        keyPath: `${keyPath}.entry-${fieldIndex}-value`,
+        node: field.value,
+      })
+    }
+    return seen.size === names.length ? rows : undefined
+  }
   if (
     collection.items.length > 0 &&
     collection.items.every((item) => item.kind === 'map')

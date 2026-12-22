@@ -7,10 +7,12 @@ export const Route = createFileRoute('/contracts/$contractId/inspect/')({
 
 function InspectIndexRoute() {
   const { contractId } = Route.useParams()
+  const explorerSearch = Route.useSearch()
   const { normalizedContractId } = Route.useRouteContext()
 
   return (
     <InspectShell
+      explorerSearch={explorerSearch}
       contractId={contractId}
       normalizedContractId={normalizedContractId}
       keyPath=""

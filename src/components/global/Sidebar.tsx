@@ -46,6 +46,33 @@ function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
+function SnapshotLabelEditor({
+  label, onRename,
+}: { label: string; onRename: (label: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(label)
+  if (!editing) {
+    return <button type="button" className="text-text-muted text-xs" onClick={() => {
+      setValue(label)
+      setEditing(true)
+    }}>Rename</button>
+  }
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault()
+      const trimmed = value.trim()
+      if (!trimmed || trimmed.length > 80) return
+      onRename(trimmed)
+      setEditing(false)
+    }} className="flex flex-wrap gap-2">
+      <input aria-label="Snapshot label" value={value} maxLength={80}
+        onChange={(event) => setValue(event.currentTarget.value)} />
+      <button type="submit" disabled={!value.trim()}>Save</button>
+      <button type="button" onClick={() => setEditing(false)}>Cancel</button>
+    </form>
+  )
+}
+
 function captureActiveSnapshot(): void {
   const state = useLensStore.getState()
   const contractId = state.activeContractId
@@ -346,6 +373,7 @@ export default function Sidebar({
  */
 function HistoryPanel() {
   const activeContractId = useLensStore((state) => state.activeContractId)
+  const networkId = useLensStore((state) => state.networkConfig.networkId)
   const snapshots = useSnapshots(activeContractId ?? '')
   const snapshotPersistenceFailed = useSyncExternalStore(
     subscribeToSnapshotPersistence,
@@ -354,6 +382,7 @@ function HistoryPanel() {
   )
 
   const addSnapshot = useLensStore((state) => state.addSnapshot)
+  const renameSnapshot = useLensStore((state) => state.renameSnapshot)
   const removeSnapshot = useLensStore((state) => state.removeSnapshot)
   const clearSnapshots = useLensStore((state) => state.clearSnapshots)
   const [viewSnapshotId, setViewSnapshotId] = useState<string | null>(null)
@@ -465,8 +494,8 @@ function HistoryPanel() {
     ) {
       return null
     }
-    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
-  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot])
+    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot, networkId)
+  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot, networkId])
 
   const diffSummary = useMemo(() => {
     if (!comparison || !comparisonPreviousSnapshot || !comparisonNextSnapshot) return null
@@ -488,10 +517,7 @@ function HistoryPanel() {
   if (!activeContractId) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center px-4 font-mono select-none">
-        <HistoryIcon
-          size={36}
-          className="text-text-muted mb-4 opacity-40 animate-pulse"
-        />
+        <HistoryIcon size={36} className="text-text-muted mb-4 opacity-40 animate-pulse" />
         <div className="text-white text-xs font-semibold uppercase tracking-wider mb-2">
           No Active Contract
         </div>
@@ -693,6 +719,19 @@ function HistoryPanel() {
               </div>
             )}
 
+            {!incompleteSnapshot && comparison?.diff.some((row) => row.status !== 'unchanged') && (
+              <section aria-label="Changed keys">
+                <h3 className="text-sm font-medium">Changed keys</h3>
+                <ul className="max-h-48 overflow-y-auto space-y-1 text-xs">
+                  {comparison.diff.filter((row) => row.status !== 'unchanged').map((row) => (
+                    <li key={row.key}><span className="text-text-muted">{row.status}</span>{' '}
+                      <code className="break-all">{row.key}</code>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             <div className="pt-2 flex gap-2">
               <button
                 onClick={handleCapture}
@@ -751,6 +790,11 @@ function HistoryPanel() {
                   >
                     {snap.label || `Snapshot #${idx + 1}`}
                   </span>
+                  {Boolean(snap.rejectedEntryCount) && (
+                    <span className="text-amber-400">
+                      {snap.rejectedEntryCount} entries discarded during restore
+                    </span>
+                  )}
                   <span className="text-[9px] text-text-muted flex gap-1.5 font-mono">
                     <span>L {formatLedgerSequence(snap.ledgerSequence)}</span>
                     <span>•</span>
@@ -762,6 +806,10 @@ function HistoryPanel() {
                   className="text-primary text-xs">
                   View
                 </button>
+                <SnapshotLabelEditor
+                  label={snap.label || `Snapshot #${idx + 1}`}
+                  onRename={(label) => renameSnapshot(activeContractId, snap.id, label)}
+                />
                 <button
                   onClick={() =>
                     handleRemoveSnapshot(
