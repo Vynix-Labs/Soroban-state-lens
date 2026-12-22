@@ -30,10 +30,16 @@ vi.mock('@stellar/design-system', () => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, search, ...props }: React.ComponentProps<'a'> & {
+  Link: ({
+    children,
+    search,
+    ...props
+  }: React.ComponentProps<'a'> & {
     search?: { keys: string; mode: string }
   }) => (
-    <a {...props} data-keys={search?.keys} data-mode={search?.mode}>{children}</a>
+    <a {...props} data-keys={search?.keys} data-mode={search?.mode}>
+      {children}
+    </a>
   ),
 }))
 
@@ -63,13 +69,28 @@ describe('InspectShell', () => {
         root: {
           ...storedEntry,
           key: 'root',
-          value: { kind: 'vec', path: [], items: [child], raw: { switch: 'ScvVec' } },
+          value: {
+            kind: 'vec',
+            path: [],
+            items: [child],
+            raw: { switch: 'ScvVec' },
+          },
         },
       },
     })
-    render(<InspectShell contractId="C123" normalizedContractId="C123" keyPath="root.item-0" />)
-    expect(screen.getByRole('region', { name: 'Selected value' }).textContent).toContain('u32')
-    expect(screen.getByRole('region', { name: 'Selected value' }).textContent).toContain('42')
+    render(
+      <InspectShell
+        contractId="C123"
+        normalizedContractId="C123"
+        keyPath="root.item-0"
+      />,
+    )
+    expect(
+      screen.getByRole('region', { name: 'Selected value' }).textContent,
+    ).toContain('u32')
+    expect(
+      screen.getByRole('region', { name: 'Selected value' }).textContent,
+    ).toContain('42')
   })
 
   it('returns to the original Explorer query', () => {
@@ -713,12 +734,20 @@ describe('InspectShell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to watchlist' }))
 
     expect(addToWatchlist).toHaveBeenCalledWith('C123', '/state/ledger')
-    expect(screen.getByRole('button', { name: 'Pinned to watchlist' }).hasAttribute('disabled')).toBe(true)
+    expect(
+      screen
+        .getByRole('button', { name: 'Pinned to watchlist' })
+        .hasAttribute('disabled'),
+    ).toBe(true)
     act(() => {
       const networkConfig = useLensStore.getState().networkConfig
-      useLensStore.setState({ networkConfig: { ...networkConfig, networkId: 'another-network' } })
+      useLensStore.setState({
+        networkConfig: { ...networkConfig, networkId: 'another-network' },
+      })
     })
-    expect(screen.getByRole('button', { name: 'Add to watchlist' })).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Add to watchlist' }),
+    ).toBeTruthy()
   })
 
   it('pins padded route IDs to the normalized contract watchlist bucket', () => {
@@ -765,7 +794,11 @@ describe('InspectShell', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Pinned to watchlist' }).hasAttribute('disabled')).toBe(true)
+    expect(
+      screen
+        .getByRole('button', { name: 'Pinned to watchlist' })
+        .hasAttribute('disabled'),
+    ).toBe(true)
     expect(screen.getByRole('status').textContent).toBe('Pinned')
     expect(
       useLensStore.getState().getWatchlistForContract('C123'),
@@ -811,4 +844,46 @@ describe('InspectShell', () => {
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
     expect(screen.queryByText('Metadata')).toBeNull()
   })
+})
+
+it('renders the requested function list behavior', () => {
+  const functions = [
+    new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'transfer',
+      inputs: [],
+      outputs: [],
+    }),
+    new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'balance',
+      inputs: [],
+      outputs: [],
+    }),
+  ]
+  const extracted = extractContractspecv0(
+    createContractSpecWasm(
+      functions.map((fn) => xdr.ScSpecEntry.scSpecEntryFunctionV0(fn)),
+    ),
+  )
+  if (!extracted.ok) throw new Error('Fixture extraction failed')
+  const parsed = parseContractSpec(extracted.payload)
+  if (!parsed.ok) throw new Error(parsed.reason)
+  useLensStore.getState().setContractSpec('C123', parsed.spec)
+  render(
+    <InspectShell
+      contractId="C123"
+      normalizedContractId="C123"
+      keyPath="/state/ledger"
+    />,
+  )
+
+  const filter = screen.getByLabelText('Filter functions')
+  fireEvent.change(filter, { target: { value: 'BAL' } })
+  expect(screen.queryByText(/transfer\(/)).toBeNull()
+  expect(screen.getByText(/balance\(/)).toBeTruthy()
+  fireEvent.change(filter, { target: { value: 'none' } })
+  expect(screen.getByText('No functions match this filter.')).toBeTruthy()
+  fireEvent.change(filter, { target: { value: '' } })
+  expect(screen.getByText(/transfer\(/)).toBeTruthy()
 })
