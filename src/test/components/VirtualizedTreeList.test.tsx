@@ -210,3 +210,15 @@ it('expands, enters, returns to and collapses a branch with horizontal arrows', 
   expect(toggle).toHaveBeenCalledTimes(2)
   expect(activate).not.toHaveBeenCalled()
 })
+
+
+it('moves focus to the ends of a virtualized tree', () => {
+  render(<VirtualizedTreeList rows={rows(100)} height={120} rowHeight={30} overscan={1} />)
+  const first = screen.getByRole('treeitem', { name: 'Open row-0' })
+  first.focus()
+  fireEvent.keyDown(first, { key: 'End' })
+  const last = screen.getByRole('treeitem', { name: 'Open row-99' })
+  expect(document.activeElement).toBe(last)
+  fireEvent.keyDown(last, { key: 'Home' })
+  expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Open row-0' }))
+})
