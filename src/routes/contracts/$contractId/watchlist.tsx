@@ -1,13 +1,15 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 import { watchlistQuery } from './-watchlistQuery'
+import { watchlistExplorerTarget } from './-watchlistExplorerTarget'
 import { nextWatchlistFocusKey } from './-watchlistFocus'
 import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
+import type { WatchlistItem } from '../../../store/types'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -36,6 +38,15 @@ function WatchlistRoute() {
     void navigate({ to: '/contracts/$contractId/explorer', params: { contractId: normalizedContractId },
       search: { keys: query.keys.join(','), mode: 'live' } })
   }
+  const restoreWatchlistItem = useLensStore((state) => state.restoreWatchlistItem)
+  const networkId = useLensStore((state) => state.networkConfig.networkId)
+  const [undo, setUndo] = useState<{ item: WatchlistItem; networkId: string } | null>(null)
+  useEffect(() => { setUndo(null) }, [normalizedContractId, networkId])
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(timer)
+  }, [undo])
   const actions = useRef(new Map<string, HTMLSpanElement>())
   const emptyHeading = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<{ key: string | null } | null>(null)
@@ -63,9 +74,15 @@ function WatchlistRoute() {
     })
   }
 
-  const handleRemove = (keyPath: string) => {
-    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((item) => item.keyPath), keyPath) }
-    removeFromWatchlist(normalizedContractId, keyPath)
+  const handleRemove = (item: WatchlistItem) => {
+    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((entry) => entry.keyPath), item.keyPath) }
+    removeFromWatchlist(normalizedContractId, item.keyPath)
+    setUndo({ item, networkId })
+  }
+
+  const openExplorer = (keyPath: string) => {
+    const target = watchlistExplorerTarget(normalizedContractId, keyPath)
+    if (target) void navigate({ to: '/contracts/$contractId/explorer', ...target })
   }
 
   return (
@@ -88,6 +105,12 @@ function WatchlistRoute() {
           Open valid keys in Explorer
         </Button>
       </div>}
+      {undo && undo.item.contractId === normalizedContractId && undo.networkId === networkId && (
+        <div role="status">Pin removed. <Button variant="secondary" size="sm" onClick={() => {
+          restoreWatchlistItem(undo.item)
+          setUndo(null)
+        }}>Undo</Button></div>
+      )}
       <div role="status">{copyStatus}</div>
 
       {watchlistItems.length === 0 ? (
@@ -124,6 +147,14 @@ function WatchlistRoute() {
                   <Button
                     variant="secondary"
                     size="sm"
+                    disabled={!watchlistExplorerTarget(normalizedContractId, item.keyPath)}
+                    onClick={() => openExplorer(item.keyPath)}
+                  >
+                    Open in Explorer
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleInspect(item.keyPath)}
                   >
                     Inspect
@@ -134,7 +165,7 @@ function WatchlistRoute() {
                   }}><Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => handleRemove(item.keyPath)}
+                    onClick={() => handleRemove(item)}
                   >
                     Remove
                   </Button></span>
