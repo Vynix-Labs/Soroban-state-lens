@@ -206,6 +206,7 @@ function ContractExplorer() {
   const snapshots = useSnapshots(contractId)
   const addSnapshot = useLensStore((state) => state.addSnapshot)
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
+  const [refreshPaused, setRefreshPaused] = useState(false)
   const [manualKeyInput, setManualKeyInput] = useState('')
   const [manualKeyError, setManualKeyError] = useState<string | null>(null)
   const [showDemoCounterHint, setShowDemoCounterHint] = useState(false)
@@ -293,7 +294,7 @@ function ContractExplorer() {
     })
   }
 
-  useContractLedgerPolling({ contractId, keys, rpcUrl, refreshActiveKeys })
+  useContractLedgerPolling({ contractId, keys, rpcUrl, refreshActiveKeys, paused: refreshPaused })
 
   const treeRoots = useMemo<Array<FlattenTreeRoot>>(
     () =>
@@ -453,6 +454,16 @@ function ContractExplorer() {
               disabled={demoCounterAdvanced}
             >
               Demo: counter 42 → 43
+            </Button>
+          )}
+          {!isDemoMode && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-pressed={refreshPaused}
+              onClick={() => setRefreshPaused((paused) => !paused)}
+            >
+              {refreshPaused ? 'Resume auto refresh' : 'Pause auto refresh'}
             </Button>
           )}
           <Button variant="secondary" size="sm" onClick={handleRetry}>
