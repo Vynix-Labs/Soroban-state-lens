@@ -600,6 +600,14 @@ export function DiscoveryRoute() {
     }
   }
 
+  const cancelSimulation = () => {
+    activeRequest.current?.abort()
+    activeRequest.current = null
+    setSimulatedFunction('')
+    setSimulatedLedger(null)
+    setState(buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }))
+  }
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setAttemptedSubmit(true)
@@ -750,6 +758,16 @@ export function DiscoveryRoute() {
           >
             {isSubmitting ? 'Simulating…' : 'Simulate transaction'}
           </Button>
+          {isSubmitting && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={cancelSimulation}
+            >
+              Cancel
+            </Button>
+          )}
         </div>
       </form>
 
