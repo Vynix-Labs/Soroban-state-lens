@@ -4,7 +4,7 @@ import { resolveStructFieldRows } from '../../lib/spec/resolveStructFieldRows'
 import { findCompatibleStructs } from '../../lib/spec/findCompatibleStructs'
 import { createDemoLedgerEntries } from '../../lib/demo/demoLedgerEntries'
 import type { ContractSpecStruct } from '../../types/contract-spec'
-import type { Node, VecNode } from '../../types/node'
+import type { MapNode, Node, VecNode } from '../../types/node'
 
 function demoStruct(): ContractSpecStruct {
   const wire = new xdr.ScSpecUdtStructV0({
@@ -24,6 +24,30 @@ function demoStruct(): ContractSpecStruct {
 }
 
 describe('explicit struct field rows', () => {
+  function rootMap(entries: Array<[string, number]>): MapNode {
+    return {
+      kind: 'map',
+      path: [],
+      raw: { switch: 'ScvMap' },
+      entries: entries.map(([name, value]) => ({
+        key: {
+          kind: 'primitive',
+          path: [],
+          scType: 'symbol',
+          value: name,
+          raw: { switch: 'ScvSymbol', value: name },
+        },
+        value: {
+          kind: 'primitive',
+          path: [],
+          scType: 'u32',
+          value,
+          raw: { switch: 'ScvU32', value },
+        },
+      })),
+    }
+  }
+
   it('labels known demo values while preserving nested raw paths and nodes', () => {
     const entry = createDemoLedgerEntries().find(
       (item) => (item.value as Node).kind === 'vec',
@@ -74,6 +98,40 @@ describe('explicit struct field rows', () => {
           items: [primitive, primitive],
           omittedChildren: 1,
         },
+        demoStruct(),
+        'root',
+      ),
+    ).toBeUndefined()
+  })
+
+  it('labels a complete root map by field name regardless of entry order', () => {
+    const rows = resolveStructFieldRows(
+      rootMap([
+        ['second_value', 9],
+        ['first_value', 7],
+      ]),
+      demoStruct(),
+      'root',
+    )!
+
+    expect(rows.map((row) => row.label)).toEqual(['second_value', 'first_value'])
+    expect(rows.map((row) => row.keyPath)).toEqual([
+      'root.entry-0-value',
+      'root.entry-1-value',
+    ])
+    expect(rows.map((row) => row.node.kind === 'primitive' && row.node.value)).toEqual([9, 7])
+  })
+
+  it('falls back for root maps with missing or duplicate field names', () => {
+    expect(
+      resolveStructFieldRows(rootMap([['first_value', 7]]), demoStruct(), 'root'),
+    ).toBeUndefined()
+    expect(
+      resolveStructFieldRows(
+        rootMap([
+          ['first_value', 7],
+          ['first_value', 9],
+        ]),
         demoStruct(),
         'root',
       ),

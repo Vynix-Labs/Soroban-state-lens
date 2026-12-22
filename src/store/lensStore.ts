@@ -434,6 +434,26 @@ const createSnapshotSlice = (
     return state.snapshots[networkId]?.[contractId] ?? []
   },
 
+  renameSnapshot: (contractId: string, snapshotId: string, label: string) =>
+    set((state) => {
+      const normalizedLabel = label.trim()
+      if (!normalizedLabel || normalizedLabel.length > 80) return state
+      const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)
+      const existing = state.snapshots[networkId]?.[contractId]
+      if (!existing?.some((snapshot) => snapshot.id === snapshotId)) return state
+      return {
+        snapshots: {
+          ...state.snapshots,
+          [networkId]: {
+            ...state.snapshots[networkId],
+            [contractId]: existing.map((snapshot) =>
+              snapshot.id === snapshotId ? { ...snapshot, label: normalizedLabel } : snapshot,
+            ),
+          },
+        },
+      }
+    }),
+
   removeSnapshot: (contractId: string, snapshotId: string) =>
     set((state) => {
       const normalizedContractId = contractId.trim()

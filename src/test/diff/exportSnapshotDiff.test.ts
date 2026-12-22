@@ -89,6 +89,11 @@ describe('exportSnapshotDiff', () => {
     })
   })
 
+  it('identifies the selected network without exporting RPC configuration', () => {
+    expect(exportSnapshotDiff(prevSnapshot, nextSnapshot, 'testnet').networkId).toBe('testnet')
+    expect(exportSnapshotDiff(prevSnapshot, nextSnapshot, 'mainnet').networkId).toBe('mainnet')
+  })
+
   it('calculates summary counts correctly', () => {
     const result = exportSnapshotDiff(prevSnapshot, nextSnapshot)
 

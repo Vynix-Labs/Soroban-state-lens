@@ -4,7 +4,7 @@ import { serializePersistedNetworkConfig } from '../lib/storage/serializePersist
 import { validateNetworkConfigPatch } from './validateNetworkConfigPatch'
 import { normalizeNetworkScopeId } from './networkScope'
 import { setSnapshotPersistenceFailed } from './persistenceStatus'
-import { hydrateSnapshots } from './snapshotPersistence'
+import { boundedRejectedEntryCount, hydrateSnapshots } from './snapshotPersistence'
 import {
   BigIntDisplayMode,
   ByteDisplayMode,
@@ -432,15 +432,20 @@ export function sanitizeSnapshots(
         item.ledgerData,
         contractId,
       )
+      const rejectedEntryCount = Math.min(
+        boundedRejectedEntryCount(item.rejectedEntryCount) + sanitizedLedgerData.rejectedEntries,
+        9999,
+      )
       validSnapshots.push({
         id: item.id,
         contractId,
         timestamp: item.timestamp,
         ledgerSequence: item.ledgerSequence,
         ledgerData: sanitizedLedgerData.entries,
-        ...(item.incomplete === true || sanitizedLedgerData.rejectedEntries > 0
+        ...(item.incomplete === true || rejectedEntryCount > 0
           ? { incomplete: true }
           : {}),
+        ...(rejectedEntryCount > 0 ? { rejectedEntryCount } : {}),
         ...(label === undefined ? {} : { label }),
       })
     }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { isSampleContractId } from '../demoContract'
 import { startLedgerHeadPoll } from './ledgerPoller'
 
@@ -7,6 +7,7 @@ interface UseContractLedgerPollingParams {
   keys: Array<string>
   rpcUrl: string
   refreshActiveKeys: () => Promise<void>
+  paused?: boolean
 }
 
 export function useContractLedgerPolling({
@@ -14,7 +15,13 @@ export function useContractLedgerPolling({
   keys,
   rpcUrl,
   refreshActiveKeys,
+  paused = false,
 }: UseContractLedgerPollingParams): void {
+  const pausedRef = useRef(paused)
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
+
   useEffect(() => {
     if (isSampleContractId(contractId)) {
       return
@@ -29,7 +36,7 @@ export function useContractLedgerPolling({
           return
         }
 
-        if (keys.length > 0) {
+        if (!pausedRef.current && keys.length > 0) {
           void refreshActiveKeys()
         }
       },
