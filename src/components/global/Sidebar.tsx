@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { SnapshotDiffFilter } from '../explorer/SnapshotDiffFilter'
 import { SnapshotDetail } from '../explorer/SnapshotDetail'
 import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
@@ -733,6 +734,9 @@ function HistoryPanel() {
               </div>
             )}
 
+            {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
+              <SnapshotDiffFilter from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
+            )}
             {!incompleteSnapshot && comparison?.diff.some((row) => row.status !== 'unchanged') && (
               <section aria-label="Changed keys">
                 <h3 className="text-sm font-medium">Changed keys</h3>
