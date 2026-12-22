@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { SnapshotDiffDetails } from '../explorer/SnapshotDiffDetails'
 import { SnapshotDiffFilter } from '../explorer/SnapshotDiffFilter'
 import { SnapshotDetail } from '../explorer/SnapshotDetail'
 import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
@@ -734,6 +735,9 @@ function HistoryPanel() {
               </div>
             )}
 
+            {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
+              <SnapshotDiffDetails from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
+            )}
             {!incompleteSnapshot && comparisonPreviousSnapshot && comparisonNextSnapshot && (
               <SnapshotDiffFilter from={comparisonPreviousSnapshot} to={comparisonNextSnapshot} />
             )}

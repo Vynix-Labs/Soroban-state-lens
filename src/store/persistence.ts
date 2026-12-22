@@ -12,6 +12,7 @@ import {
   DEFAULT_PREFERENCES,
   DEFAULT_SNAPSHOT_RETENTION_LIMIT,
 } from './types'
+import { normalizeWatchlistLabel } from './watchlistLabel'
 import type {
   ContractSnapshot,
   DisplayPreferences,
@@ -522,7 +523,9 @@ export function sanitizeWatchlist(
         candidate.timestamp <= hydrationTime &&
         candidate.contractId === contractId
       ) {
-        validItems.push(item as unknown as WatchlistItem)
+        const label = typeof candidate.label === 'string' ? normalizeWatchlistLabel(candidate.label) : undefined
+        validItems.push({ contractId: candidate.contractId, keyPath: candidate.keyPath,
+          timestamp: candidate.timestamp, ...(label ? { label } : {}) })
       }
     }
 

@@ -22,6 +22,7 @@ import {
   RecoveringDecoder,
   toRawXdrFallback,
 } from '../workers/recoveringDecoder'
+import { normalizeWatchlistLabel } from './watchlistLabel'
 import { normalizeNetworkScopeId } from './networkScope'
 import { createContractSlice } from './contractSlice'
 import { createContractSpecSlice } from './contractSpecSlice'
@@ -921,6 +922,16 @@ const createWatchlistSlice = (
     })
     return added
   },
+
+  setWatchlistLabel: (contractId, keyPath, label) => set((state) => {
+    const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)
+    const items = state.watchlist[networkId]?.[contractId]
+    if (!items) return state
+    return { watchlist: { ...state.watchlist, [networkId]: {
+      ...state.watchlist[networkId], [contractId]: items.map((item) => item.keyPath === keyPath
+        ? { ...item, label: normalizeWatchlistLabel(label) } : item),
+    } } }
+  }),
 
   restoreWatchlistItem: (item) => set((state) => {
     const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)

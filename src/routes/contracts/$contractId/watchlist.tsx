@@ -1,7 +1,9 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { filterWatchlist } from '../../../store/filterWatchlist'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { MAX_WATCHLIST_LABEL_LENGTH } from '../../../store/watchlistLabel'
 import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
@@ -31,7 +33,10 @@ function WatchlistRoute() {
   const { normalizedContractId } = Route.useRouteContext()
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
+  const [search, setSearch] = useState('')
+  const filteredItems = filterWatchlist(watchlistItems, search)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const setWatchlistLabel = useLensStore((state) => state.setWatchlistLabel)
   const query = watchlistQuery(normalizedContractId, watchlistItems.map((item) => item.keyPath))
   const openAll = () => {
     if (!query.keys.length) return
@@ -75,7 +80,7 @@ function WatchlistRoute() {
   }
 
   const handleRemove = (item: WatchlistItem) => {
-    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((entry) => entry.keyPath), item.keyPath) }
+    pendingFocus.current = { key: nextWatchlistFocusKey(filteredItems.map((entry) => entry.keyPath), item.keyPath) }
     removeFromWatchlist(normalizedContractId, item.keyPath)
     setUndo({ item, networkId })
   }
@@ -99,6 +104,9 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      <input aria-label="Search saved pins" placeholder="Search labels or keys" value={search}
+        onChange={(event) => setSearch(event.target.value)} />
+      {watchlistItems.length > 0 && filteredItems.length === 0 && <p role="status">No matching pins.</p>}
       {watchlistItems.length > 0 && <div>
         {query.skipped > 0 && <p role="status">{query.skipped} incompatible or excess pins will be skipped.</p>}
         <Button variant="secondary" size="sm" disabled={!query.keys.length} onClick={openAll}>
@@ -127,11 +135,20 @@ function WatchlistRoute() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {watchlistItems.map((item) => (
+          {filteredItems.map((item) => (
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <WatchlistKeyPreview keyPath={item.keyPath} />
+                  {item.label && <div>{item.label}</div>}
+                  <form key={item.label || ''} onSubmit={(event) => {
+                    event.preventDefault()
+                    const label = new FormData(event.currentTarget).get('label')
+                    if (typeof label === 'string') setWatchlistLabel(normalizedContractId, item.keyPath, label)
+                  }}>
+                    <input aria-label="Pin label" name="label" defaultValue={item.label || ''} maxLength={MAX_WATCHLIST_LABEL_LENGTH} />
+                    <button type="submit">Save label</button>
+                  </form>
                   <div className="text-xs text-text-muted mt-1">
                     Pinned <PinnedTime timestamp={item.timestamp} />
                   </div>
