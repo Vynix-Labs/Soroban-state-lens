@@ -197,10 +197,15 @@ export function InspectShell({
     [inspectedNode, keyPath],
   )
   const displayedFields = interpretedFields ?? rawFields
+  const [functionFilter, setFunctionFilter] = useState('')
   const callableFunctions =
     contractSpec?.entries.filter(
       (specEntry) => specEntry.kind === 'function',
     ) ?? []
+
+  const filteredFunctions = callableFunctions.filter((fn) =>
+    fn.name.toLowerCase().includes(functionFilter.trim().toLowerCase()),
+  )
 
   useEffect(() => {
     if (!selectedStructName) return
@@ -465,8 +470,18 @@ export function InspectShell({
               <Heading size="sm" as="h3" className="text-white">
                 Callable functions
               </Heading>
+              <label>
+                Filter functions{' '}
+                <input
+                  value={functionFilter}
+                  onChange={(event) => setFunctionFilter(event.target.value)}
+                />
+              </label>
+              {filteredFunctions.length === 0 && (
+                <p role="status">No functions match this filter.</p>
+              )}
               <ul aria-label="Callable functions" className="space-y-2 text-sm">
-                {callableFunctions.map((fn) => (
+                {filteredFunctions.map((fn) => (
                   <li key={fn.name} className="rounded bg-surface-dark p-3">
                     <code className="text-white font-mono break-all">
                       {formatFunctionSignature(fn)}
