@@ -83,9 +83,14 @@ export function downloadSnapshotDiff(
   filename?: string,
 ): void {
   const exportData = exportSnapshotDiff(prevSnapshot, nextSnapshot)
+  downloadSnapshotDiffExport(exportData, filename)
+}
+
+/** Download the same comparison that the caller uses for its summary. */
+export function downloadSnapshotDiffExport(exportData: SnapshotDiffExport, filename?: string): void {
   const json = JSON.stringify(exportData, null, 2)
 
-  const defaultFilename = `snapshot-diff-${prevSnapshot.contractId.slice(0, 8)}-${Date.now()}.json`
+  const defaultFilename = `snapshot-diff-${exportData.contractId.slice(0, 8)}-${Date.now()}.json`
   const finalFilename = filename || defaultFilename
 
   const blob = new Blob([json], { type: 'application/json' })

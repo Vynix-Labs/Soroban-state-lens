@@ -1,8 +1,11 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 import { watchlistQuery } from './-watchlistQuery'
+import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -30,6 +33,15 @@ function WatchlistRoute() {
     if (!query.keys.length) return
     void navigate({ to: '/contracts/$contractId/explorer', params: { contractId: normalizedContractId },
       search: { keys: query.keys.join(','), mode: 'live' } })
+  }
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyStatus('Key copied.')
+    } catch {
+      setCopyStatus('Could not copy the key.')
+    }
   }
 
   const handleInspect = (keyPath: string) => {
@@ -63,6 +75,7 @@ function WatchlistRoute() {
           Open valid keys in Explorer
         </Button>
       </div>}
+      <div role="status">{copyStatus}</div>
 
       {watchlistItems.length === 0 ? (
         <Card>
@@ -82,15 +95,19 @@ function WatchlistRoute() {
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
-                  <div className="text-sm font-mono text-white break-all">
-                    {item.keyPath}
-                  </div>
+                  <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
                     Pinned {new Date(item.timestamp).toLocaleString()}
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {canonicalWatchlistKey(normalizedContractId, item.keyPath) && (
+                    <Button variant="secondary" size="sm" onClick={() => {
+                      const key = canonicalWatchlistKey(normalizedContractId, item.keyPath)
+                      if (key) void copyKey(key)
+                    }}>Copy key XDR</Button>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
