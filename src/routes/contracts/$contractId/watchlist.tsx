@@ -1,7 +1,9 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +26,15 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyStatus('Key copied.')
+    } catch {
+      setCopyStatus('Could not copy the key.')
+    }
+  }
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -50,6 +61,7 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      <div role="status">{copyStatus}</div>
 
       {watchlistItems.length === 0 ? (
         <Card>
@@ -78,6 +90,12 @@ function WatchlistRoute() {
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {canonicalWatchlistKey(normalizedContractId, item.keyPath) && (
+                    <Button variant="secondary" size="sm" onClick={() => {
+                      const key = canonicalWatchlistKey(normalizedContractId, item.keyPath)
+                      if (key) void copyKey(key)
+                    }}>Copy key XDR</Button>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
