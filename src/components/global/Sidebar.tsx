@@ -18,8 +18,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { SnapshotDiffFilter } from '../explorer/SnapshotDiffFilter'
-import { downloadSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
-import { resolveDiffStatus } from '../../lib/diff/resolveDiffStatus'
+import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { formatLedgerSequence } from '../../lib/format/formatLedgerSequence'
 import { useLensStore, useSnapshots } from '../../store/lensStore'
@@ -439,7 +438,7 @@ function HistoryPanel() {
       comparisonNextSnapshot &&
       !incompleteSnapshot
     ) {
-      downloadSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
+      if (comparison) downloadSnapshotDiffExport(comparison)
     }
   }
 
@@ -456,8 +455,7 @@ function HistoryPanel() {
     removeSnapshot(activeContractId, snapshotId)
   }
 
-  // Compute the selected diff summary if 2 or more snapshots exist
-  const diffSummary = useMemo(() => {
+  const comparison = useMemo(() => {
     if (
       !comparisonPreviousSnapshot ||
       !comparisonNextSnapshot ||
@@ -465,49 +463,20 @@ function HistoryPanel() {
     ) {
       return null
     }
+    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
+  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot])
 
+  const diffSummary = useMemo(() => {
+    if (!comparison || !comparisonPreviousSnapshot || !comparisonNextSnapshot) return null
     const prev = comparisonPreviousSnapshot
     const next = comparisonNextSnapshot
-
-    const prevKeys = Object.keys(prev.ledgerData)
-    const nextKeys = Object.keys(next.ledgerData)
-    const allKeys = Array.from(new Set([...prevKeys, ...nextKeys]))
-
-    let created = 0
-    let deleted = 0
-    let modified = 0
-    let unchanged = 0
-
-    for (const key of allKeys) {
-      const hasEntryA = Object.hasOwn(prev.ledgerData, key)
-      const hasEntryB = Object.hasOwn(next.ledgerData, key)
-      const entryA = prev.ledgerData[key]
-      const entryB = next.ledgerData[key]
-
-      if (!hasEntryA && hasEntryB) {
-        created++
-      } else if (hasEntryA && !hasEntryB) {
-        deleted++
-      } else if (hasEntryA && hasEntryB) {
-        const status = resolveDiffStatus(entryA.value, entryB.value)
-        if (status === 'changed') {
-          modified++
-        } else {
-          unchanged++
-        }
-      }
-    }
-
     return {
       prevLabel: prev.label || `Snapshot #${snapshots.indexOf(prev) + 1}`,
       nextLabel: next.label || `Snapshot #${snapshots.indexOf(next) + 1}`,
-      created,
-      deleted,
-      modified,
-      unchanged,
-      total: allKeys.length,
+      ...comparison.summary,
     }
   }, [
+    comparison,
     comparisonNextSnapshot,
     comparisonPreviousSnapshot,
     incompleteSnapshot,
