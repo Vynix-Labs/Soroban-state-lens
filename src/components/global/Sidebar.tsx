@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { SnapshotDetail } from '../explorer/SnapshotDetail'
 import { downloadSnapshotDiffExport, exportSnapshotDiff } from '../../lib/diff/exportSnapshotDiff'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { formatLedgerSequence } from '../../lib/format/formatLedgerSequence'
@@ -384,6 +385,8 @@ function HistoryPanel() {
   const renameSnapshot = useLensStore((state) => state.renameSnapshot)
   const removeSnapshot = useLensStore((state) => state.removeSnapshot)
   const clearSnapshots = useLensStore((state) => state.clearSnapshots)
+  const [viewSnapshotId, setViewSnapshotId] = useState<string | null>(null)
+  const viewedSnapshot = snapshots.find((snapshot) => snapshot.id === viewSnapshotId)
   const [previousSnapshotId, setPreviousSnapshotId] = useState<string | null>(
     null,
   )
@@ -798,6 +801,11 @@ function HistoryPanel() {
                     <span>{Object.keys(snap.ledgerData).length} keys</span>
                   </span>
                 </div>
+                <button type="button" onClick={() => setViewSnapshotId(snap.id)}
+                  aria-label={`View snapshot ${snap.label || `Snapshot #${idx + 1}`}`}
+                  className="text-primary text-xs">
+                  View
+                </button>
                 <SnapshotLabelEditor
                   label={snap.label || `Snapshot #${idx + 1}`}
                   onRename={(label) => renameSnapshot(activeContractId, snap.id, label)}
@@ -818,6 +826,7 @@ function HistoryPanel() {
               </div>
             ))}
           </div>
+          {viewedSnapshot && <SnapshotDetail key={viewedSnapshot.id} snapshot={viewedSnapshot} />}
         </div>
       )}
     </div>
