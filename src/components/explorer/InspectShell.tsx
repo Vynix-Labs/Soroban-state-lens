@@ -16,6 +16,7 @@ import { InspectorEnum } from './InspectorEnum'
 import { LocalDemoNotice } from './LocalDemoNotice'
 import type { LedgerEntry } from '../../store/types'
 import type { Node } from '../../types/node'
+import type { ContractSpecFunction } from '../../types/contract-spec'
 
 interface InspectShellProps {
   contractId: string
@@ -32,6 +33,30 @@ function isNodeLike(value: unknown): value is Node {
     'kind' in value &&
     typeof value.kind === 'string'
   )
+}
+
+function decodeXdrString(value: string | Uint8Array): string {
+  return typeof value === 'string'
+    ? value
+    : new TextDecoder('utf-8', { fatal: true }).decode(value)
+}
+
+function formatSpecType(type: ContractSpecFunction['outputs'][number]): string {
+  return type
+    .switch()
+    .name.replace(/^scSpecType/, '')
+    .toLowerCase()
+}
+
+function formatFunctionSignature(fn: ContractSpecFunction): string {
+  const inputs = fn.inputs
+    .map((input) => {
+      const name = decodeXdrString(input.name())
+      return `${name}: ${formatSpecType(input.type())}`
+    })
+    .join(', ')
+  const outputs = fn.outputs.map(formatSpecType).join(', ')
+  return `${fn.name}(${inputs}) -> ${outputs || 'void'}`
 }
 
 export function InspectShell({
@@ -152,6 +177,10 @@ export function InspectShell({
     [inspectedNode, keyPath],
   )
   const displayedFields = interpretedFields ?? rawFields
+  const callableFunctions =
+    contractSpec?.entries.filter(
+      (specEntry) => specEntry.kind === 'function',
+    ) ?? []
 
   useEffect(() => {
     if (!selectedStructName) return
@@ -394,6 +423,22 @@ export function InspectShell({
               ) : (
                 <p>Metadata source was not recorded.</p>
               )}
+            </div>
+          ) : null}
+          {callableFunctions.length > 0 ? (
+            <div className="space-y-2">
+              <Heading size="sm" as="h3" className="text-white">
+                Callable functions
+              </Heading>
+              <ul aria-label="Callable functions" className="space-y-2 text-sm">
+                {callableFunctions.map((fn) => (
+                  <li key={fn.name} className="rounded bg-surface-dark p-3">
+                    <code className="text-white font-mono break-all">
+                      {formatFunctionSignature(fn)}
+                    </code>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           {!isContractId(inspectedContractId) ? (
