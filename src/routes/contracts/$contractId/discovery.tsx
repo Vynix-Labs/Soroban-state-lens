@@ -97,14 +97,29 @@ export function DiscoveryStateView({
 
   const keys = useMemo(() => dedupeDiscoveryKeys(state.keys), [state.keys])
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
-  useEffect(() => { setExcluded(new Set()) }, [state.keys])
-  const compatible = useMemo(() => keys.filter(({ keyPath }) => {
-    return !contractId ? resolveContractDataLedgerKey(keyPath).ok : classifyExplorerKey(keyPath, contractId).eligible
-  }), [keys, contractId])
+  useEffect(() => {
+    setExcluded(new Set())
+  }, [state.keys])
+  const compatible = useMemo(
+    () =>
+      keys.filter(({ keyPath }) => {
+        return !contractId
+          ? resolveContractDataLedgerKey(keyPath).ok
+          : classifyExplorerKey(keyPath, contractId).eligible
+      }),
+    [keys, contractId],
+  )
   const selected = compatible.filter(({ keyPath }) => !excluded.has(keyPath))
-  const eligibility = useMemo(() => new Map(keys.map(({ keyPath }) => [keyPath,
-    contractId ? classifyExplorerKey(keyPath, contractId) : null,
-  ])), [keys, contractId])
+  const eligibility = useMemo(
+    () =>
+      new Map(
+        keys.map(({ keyPath }) => [
+          keyPath,
+          contractId ? classifyExplorerKey(keyPath, contractId) : null,
+        ]),
+      ),
+    [keys, contractId],
+  )
 
   if (state.status === 'loading') {
     return (
@@ -224,12 +239,22 @@ export function DiscoveryStateView({
         </Heading>
 
         {keys.length > 0 && onOpenInExplorer ? (
-          <Button variant="secondary" size="sm" disabled={!selected.length || selected.length > MAX_LEDGER_ENTRY_KEYS}
-            onClick={() => onOpenInExplorer(selected.map(({ keyPath }) => keyPath))}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={
+              !selected.length || selected.length > MAX_LEDGER_ENTRY_KEYS
+            }
+            onClick={() =>
+              onOpenInExplorer(selected.map(({ keyPath }) => keyPath))
+            }
+          >
             Open in Explorer
           </Button>
         ) : null}
-        {selected.length > MAX_LEDGER_ENTRY_KEYS && <p role="status">Select at most {MAX_LEDGER_ENTRY_KEYS} keys.</p>}
+        {selected.length > MAX_LEDGER_ENTRY_KEYS && (
+          <p role="status">Select at most {MAX_LEDGER_ENTRY_KEYS} keys.</p>
+        )}
 
         <div className="grid gap-3">
           {keys.length > 0 ? (
@@ -238,22 +263,34 @@ export function DiscoveryStateView({
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     {compatible.some((key) => key.keyPath === item.keyPath) && (
-                      <label><input type="checkbox" checked={!excluded.has(item.keyPath)}
-                        onChange={(event) => {
-                          const checked = event.target.checked
-                          setExcluded((previous) => {
-                          const next = new Set(previous)
-                          if (checked) next.delete(item.keyPath)
-                          else next.add(item.keyPath)
-                          return next
-                        }) }} /> Open in Explorer</label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!excluded.has(item.keyPath)}
+                          onChange={(event) => {
+                            const checked = event.target.checked
+                            setExcluded((previous) => {
+                              const next = new Set(previous)
+                              if (checked) next.delete(item.keyPath)
+                              else next.add(item.keyPath)
+                              return next
+                            })
+                          }}
+                        />{' '}
+                        Open in Explorer
+                      </label>
                     )}
                     <FootprintKeyPreview keyPath={item.keyPath} />
                     <div className="text-xs text-text-muted mt-1">
                       {item.type}
                     </div>
                     {eligibility.get(item.keyPath)?.eligible === false && (
-                      <p className="text-xs text-text-muted">{(eligibility.get(item.keyPath) as { reason: string }).reason}</p>
+                      <p className="text-xs text-text-muted">
+                        {
+                          (eligibility.get(item.keyPath) as { reason: string })
+                            .reason
+                        }
+                      </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -316,6 +353,7 @@ export function DiscoveryRoute() {
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const [simulatedFunction, setSimulatedFunction] = useState('')
   const [simulatedLedger, setSimulatedLedger] = useState<number | null>(null)
+  const [resourceFee, setResourceFee] = useState<string | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
   const [state, setState] = useState(() =>
     buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -525,6 +563,7 @@ export function DiscoveryRoute() {
       })
       setSimulatedFunction(requestedFunctionName.trim())
       setSimulatedLedger(result.latestLedger ?? null)
+      setResourceFee(result.minResourceFee ?? null)
       setState(
         buildDiscoveryLoadState({
           status: keys.length > 0 ? 'success' : 'empty',
@@ -698,6 +737,9 @@ export function DiscoveryRoute() {
           <Heading size="sm" as="h2" className="font-mono text-white">
             {simulatedFunction}
           </Heading>
+          {resourceFee !== null && (
+            <span>Minimum resource fee: {resourceFee} stroops</span>
+          )}
           {simulatedLedger !== null ? (
             <span
               data-testid="simulation-ledger"
