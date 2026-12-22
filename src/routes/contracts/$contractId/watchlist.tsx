@@ -3,7 +3,9 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 import { filterWatchlist } from '../../../store/filterWatchlist'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -28,6 +30,15 @@ function WatchlistRoute() {
   const [search, setSearch] = useState('')
   const filteredItems = filterWatchlist(watchlistItems, search)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyStatus('Key copied.')
+    } catch {
+      setCopyStatus('Could not copy the key.')
+    }
+  }
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -57,6 +68,7 @@ function WatchlistRoute() {
       <input aria-label="Search saved pins" placeholder="Search labels or keys" value={search}
         onChange={(event) => setSearch(event.target.value)} />
       {watchlistItems.length > 0 && filteredItems.length === 0 && <p role="status">No matching pins.</p>}
+      <div role="status">{copyStatus}</div>
 
       {watchlistItems.length === 0 ? (
         <Card>
@@ -76,15 +88,19 @@ function WatchlistRoute() {
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
-                  <div className="text-sm font-mono text-white break-all">
-                    {item.keyPath}
-                  </div>
+                  <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
                     Pinned {new Date(item.timestamp).toLocaleString()}
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {canonicalWatchlistKey(normalizedContractId, item.keyPath) && (
+                    <Button variant="secondary" size="sm" onClick={() => {
+                      const key = canonicalWatchlistKey(normalizedContractId, item.keyPath)
+                      if (key) void copyKey(key)
+                    }}>Copy key XDR</Button>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
