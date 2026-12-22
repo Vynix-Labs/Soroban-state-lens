@@ -19,3 +19,19 @@ export function removeExplorerKey(keys: string, removedKey: string): string {
     .filter((key) => key !== removedKey)
     .join(',')
 }
+
+export function dedupeExplorerKeys(value: string): string {
+  const seen = new Set<string>()
+  return value
+    .split(',')
+    .map((key) => key.trim())
+    .filter((key) => key.length > 0)
+    .filter((key) => {
+      if (seen.has(key)) {
+        return false
+      }
+      seen.add(key)
+      return true
+    })
+    .join(',')
+}

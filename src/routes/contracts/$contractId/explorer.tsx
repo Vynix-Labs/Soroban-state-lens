@@ -19,10 +19,12 @@ import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLed
 import { ContractLoadStatus } from '../../../store/types'
 import { useLensStore, useSnapshots } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
-import { removeExplorerKey, validateExplorerSearch } from './-validateExplorerSearch'
+import { dedupeExplorerKeys, removeExplorerKey, validateExplorerSearch } from './-validateExplorerSearch'
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
 import type { Node } from '../../../types/node'
+
+export { dedupeExplorerKeys } from './-validateExplorerSearch'
 
 const EMPTY_EXPANDED_NODES: Array<string> = []
 export const DEMO_COUNTER_HINT_STORAGE_KEY =
@@ -118,22 +120,6 @@ export function DecodeFallbackList({
   )
 }
 
-export function dedupeExplorerKeys(value: string): string {
-  const seen = new Set<string>()
-  return value
-    .split(',')
-    .map((key) => key.trim())
-    .filter((key) => key.length > 0)
-    .filter((key) => {
-      if (seen.has(key)) {
-        return false
-      }
-      seen.add(key)
-      return true
-    })
-    .join(',')
-}
-
 export const Route = createFileRoute('/contracts/$contractId/explorer')({
   component: ContractExplorer,
   validateSearch: (search: Record<string, unknown>) => {
@@ -203,6 +189,7 @@ function ContractExplorer() {
   const currentLedgerSequence = useLensStore(
     (state) => state.currentLedgerSequence,
   )
+  const connectionHead = useLensStore((state) => state.latestLedgerSequence)
   const ledgerEntries = useMemo(() => {
     const entries = Object.values(ledgerData).filter(
       (entry) => entry.contractId === contractId,
@@ -217,6 +204,7 @@ function ContractExplorer() {
   const snapshots = useSnapshots(contractId)
   const addSnapshot = useLensStore((state) => state.addSnapshot)
   const [captureStatus, setCaptureStatus] = useState<string | null>(null)
+  const [refreshPaused, setRefreshPaused] = useState(false)
   const [manualKeyInput, setManualKeyInput] = useState('')
   const [manualKeyError, setManualKeyError] = useState<string | null>(null)
   const [showDemoCounterHint, setShowDemoCounterHint] = useState(false)
@@ -304,7 +292,7 @@ function ContractExplorer() {
     })
   }
 
-  useContractLedgerPolling({ contractId, keys, rpcUrl, refreshActiveKeys })
+  useContractLedgerPolling({ contractId, keys, rpcUrl, refreshActiveKeys, paused: refreshPaused })
 
   const treeRoots = useMemo<Array<FlattenTreeRoot>>(
     () =>
@@ -408,6 +396,7 @@ function ContractExplorer() {
     void navigate({
       to: '/contracts/$contractId/inspect/$keyPath',
       params: { contractId, keyPath },
+      search: { keys: search.keys, mode: search.mode },
     })
   }
 
@@ -465,6 +454,16 @@ function ContractExplorer() {
               Demo: counter 42 → 43
             </Button>
           )}
+          {!isDemoMode && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-pressed={refreshPaused}
+              onClick={() => setRefreshPaused((paused) => !paused)}
+            >
+              {refreshPaused ? 'Resume auto refresh' : 'Pause auto refresh'}
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={handleRetry}>
             Retry Load
           </Button>
@@ -498,30 +497,7 @@ function ContractExplorer() {
         </section>
       )}
 
-      {captureStatus && (
-        <p role="status" aria-live="polite" className="text-text-muted text-sm">
-          {captureStatus}
-        </p>
-      )}
-
-      {isSampleContractId(contractId) && <LocalDemoNotice />}
-
-      {contractLoadStatus === ContractLoadStatus.LOADING && <LoadingSkeleton />}
-
-      {contractLoadStatus === ContractLoadStatus.EMPTY && (
-        <Card>
-          <div className="p-6 space-y-3">
-            <Heading size="sm" as="h3" className="text-white">
-              {isDemoExplorer
-                ? 'Demo Data Unavailable'
-                : 'No Contract Data Found'}
-            </Heading>
-            <p className="text-text-muted text-sm">
-              {isDemoExplorer
-                ? 'The local demo dataset returned no entries for the requested keys. Retry the sample or return to search.'
-                : `The current contract query completed, but no ledger entries were returned for ${keys.length} requested key${keys.length === 1 ? '' : 's'}.`}
-            </p>
-            {!isDemoExplorer && (
+            {!isDemoMode && (
               <form onSubmit={handleAddManualKey} className="space-y-2">
                 <label
                   htmlFor="manual-contract-data-key"
@@ -553,6 +529,29 @@ function ContractExplorer() {
                 )}
               </form>
             )}
+      {captureStatus && (
+        <p role="status" aria-live="polite" className="text-text-muted text-sm">
+          {captureStatus}
+        </p>
+      )}
+
+      {isSampleContractId(contractId) && <LocalDemoNotice />}
+
+      {contractLoadStatus === ContractLoadStatus.LOADING && <LoadingSkeleton />}
+
+      {contractLoadStatus === ContractLoadStatus.EMPTY && (
+        <Card>
+          <div className="p-6 space-y-3">
+            <Heading size="sm" as="h3" className="text-white">
+              {isDemoExplorer
+                ? 'Demo Data Unavailable'
+                : 'No Contract Data Found'}
+            </Heading>
+            <p className="text-text-muted text-sm">
+              {isDemoExplorer
+                ? 'The local demo dataset returned no entries for the requested keys. Retry the sample or return to search.'
+                : `The current contract query completed, but no ledger entries were returned for ${keys.length} requested key${keys.length === 1 ? '' : 's'}.`}
+            </p>
             {isDemoExplorer && (
               <Button
                 variant="secondary"
@@ -675,6 +674,13 @@ function ContractExplorer() {
                 </div>
               ) : null}
             </div>
+
+            {!isDemoMode && (
+              <p className="text-sm text-text-muted">
+                Entry read ledger: {currentLedgerSequence > 0 ? currentLedgerSequence : 'Unavailable'}
+                {' · '}Connection head: {connectionHead ?? 'Unavailable'}
+              </p>
+            )}
 
             {flatRows.length === 0 ? (
               <p className="text-text-muted text-sm">

@@ -5,6 +5,22 @@ import {
   buildDiscoveryLoadState,
 } from '../../routes/contracts/$contractId/discovery'
 import { dedupeExplorerKeys } from '../../routes/contracts/$contractId/explorer'
+import { makeContractDataFixture } from '../network/ledgerEntryFixtures'
+
+it('opens only selected compatible footprint keys', () => {
+  const first = makeContractDataFixture('first')
+  const second = makeContractDataFixture('second')
+  const open = vi.fn()
+  render(<DiscoveryStateView contractId={first.contractId} onOpenInExplorer={open}
+    state={buildDiscoveryLoadState({ keys: [
+      { keyPath: first.keyXdr, type: 'Read' }, { keyPath: second.keyXdr, type: 'Read' },
+    ] })} />)
+  const selections = screen.getAllByRole('checkbox')
+  expect(selections.every((selection) => (selection as HTMLInputElement).checked)).toBe(true)
+  fireEvent.click(selections[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' }))
+  expect(open).toHaveBeenCalledWith([second.keyXdr])
+})
 
 vi.mock('@stellar/design-system', () => ({
   Button: ({
