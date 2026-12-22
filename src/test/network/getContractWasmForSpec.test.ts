@@ -4,6 +4,7 @@ import { getLedgerEntries } from '../../lib/network/getLedgerEntries'
 import { getContractWasmForSpec } from '../../lib/network/getContractWasmForSpec'
 
 vi.mock('../../lib/network/getLedgerEntries', () => ({
+  MAX_LEDGER_ENTRY_KEYS: 200,
   getLedgerEntries: vi.fn(),
 }))
 

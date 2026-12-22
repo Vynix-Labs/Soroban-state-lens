@@ -16,6 +16,7 @@ const mockCreateDecoderWorkerSafe = vi.fn(() =>
 )
 
 vi.mock('../../lib/network/getLedgerEntries', () => ({
+  MAX_LEDGER_ENTRY_KEYS: 200,
   getLedgerEntries: mockGetLedgerEntries,
 }))
 
