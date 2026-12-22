@@ -189,6 +189,29 @@ describe('VirtualizedTreeList', () => {
   })
 })
 
+it('expands, enters, returns to and collapses a branch with horizontal arrows', () => {
+  const items = rows(2)
+  items[0] = { ...items[0], hasChildren: true }
+  items[1] = { ...items[1], parentId: 'row-0', depth: 1 }
+  const toggle = vi.fn()
+  const activate = vi.fn()
+  const { rerender } = render(<VirtualizedTreeList rows={items} onToggleExpand={toggle} onActivateRow={activate} />)
+  const root = screen.getByRole('treeitem', { name: 'Open row-0' })
+  root.focus()
+  fireEvent.keyDown(root, { key: 'ArrowRight' })
+  expect(toggle).toHaveBeenLastCalledWith('row-0')
+  rerender(<VirtualizedTreeList rows={items} expandedNodeIds={['row-0']} onToggleExpand={toggle} onActivateRow={activate} />)
+  fireEvent.keyDown(root, { key: 'ArrowRight' })
+  const child = screen.getByRole('treeitem', { name: 'Open row-1' })
+  expect(document.activeElement).toBe(child)
+  fireEvent.keyDown(child, { key: 'ArrowLeft' })
+  expect(document.activeElement).toBe(root)
+  fireEvent.keyDown(root, { key: 'ArrowLeft' })
+  expect(toggle).toHaveBeenCalledTimes(2)
+  expect(activate).not.toHaveBeenCalled()
+})
+
+
 it('moves focus to the ends of a virtualized tree', () => {
   render(<VirtualizedTreeList rows={rows(100)} height={120} rowHeight={30} overscan={1} />)
   const first = screen.getByRole('treeitem', { name: 'Open row-0' })
