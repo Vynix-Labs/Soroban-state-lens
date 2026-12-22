@@ -5,6 +5,7 @@ import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { watchlistExplorerTarget } from './-watchlistExplorerTarget'
 import { nextWatchlistFocusKey } from './-watchlistFocus'
 import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 
@@ -61,6 +62,11 @@ function WatchlistRoute() {
     removeFromWatchlist(normalizedContractId, keyPath)
   }
 
+  const openExplorer = (keyPath: string) => {
+    const target = watchlistExplorerTarget(normalizedContractId, keyPath)
+    if (target) void navigate({ to: '/contracts/$contractId/explorer', ...target })
+  }
+
   return (
     <div className="flex flex-col gap-6 p-6 lg:p-10 max-w-6xl mx-auto w-full">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border-dark pb-6">
@@ -108,6 +114,14 @@ function WatchlistRoute() {
                       if (key) void copyKey(key)
                     }}>Copy key XDR</Button>
                   )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!watchlistExplorerTarget(normalizedContractId, item.keyPath)}
+                    onClick={() => openExplorer(item.keyPath)}
+                  >
+                    Open in Explorer
+                  </Button>
                   <Button
                     variant="secondary"
                     size="sm"
