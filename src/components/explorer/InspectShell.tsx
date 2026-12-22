@@ -352,7 +352,7 @@ export function InspectShell({
                 : specLoadStatus === ContractSpecLoadStatus.ERROR
                   ? 'Retry spec load'
                   : hasSpec
-                    ? 'Reload spec'
+                    ? specSource?.kind === 'upload' ? 'Reload from network' : 'Reload spec'
                     : 'Load contract spec'}
             </Button>
           </div>
@@ -388,6 +388,11 @@ export function InspectShell({
               Spec load failed: {specLoadError}
             </p>
           ) : null}
+          {specSource?.kind === 'upload' && specLoadError && (
+            <p role="alert" className="text-sm text-red-400">
+              Network reload failed: {specLoadError}. The uploaded spec is still active.
+            </p>
+          )}
           {specLoadStatus === ContractSpecLoadStatus.SUCCESS && hasSpec ? (
             <div className="space-y-2 text-sm text-text-muted">
               <p>Contract spec loaded.</p>
