@@ -446,6 +446,7 @@ export function sanitizeSnapshots(
           ? { incomplete: true }
           : {}),
         ...(rejectedEntryCount > 0 ? { rejectedEntryCount } : {}),
+        ...(item.source === 'fixture' || item.source === 'live' ? { source: item.source } : {}),
         ...(label === undefined ? {} : { label }),
       })
     }

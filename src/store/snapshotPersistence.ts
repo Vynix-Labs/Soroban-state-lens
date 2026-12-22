@@ -16,6 +16,7 @@ interface PersistedSnapshot {
   entries: Record<string, PersistedSnapshotEntry>
   label?: string
   incomplete?: boolean
+  source?: 'fixture' | 'live'
   rejectedEntryCount?: number
 }
 
@@ -221,6 +222,7 @@ export function serializeSnapshots(
         ledgerSequence: snapshot.ledgerSequence,
         ...(snapshot.label === undefined ? {} : { label: snapshot.label }),
         ...(snapshot.incomplete ? { incomplete: true } : {}),
+        ...(snapshot.source ? { source: snapshot.source } : {}),
         ...(snapshot.rejectedEntryCount ? { rejectedEntryCount: snapshot.rejectedEntryCount } : {}),
         entries: Object.fromEntries(
           Object.entries(snapshot.ledgerData).map(([key, entry]) => [
@@ -291,6 +293,7 @@ export function hydrateSnapshots(
         ledgerData,
         ...(candidate.incomplete === true || rejectedEntryCount > 0 ? { incomplete: true } : {}),
         ...(rejectedEntryCount > 0 ? { rejectedEntryCount } : {}),
+        ...(candidate.source === 'fixture' || candidate.source === 'live' ? { source: candidate.source } : {}),
         ...(typeof candidate.label === 'string'
           ? { label: candidate.label }
           : {}),

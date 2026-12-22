@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Card, Heading, IconButton } from '@stellar/design-system'
 import { Link } from '@tanstack/react-router'
+import { formatStorageKeyPreview } from '../../lib/format/formatStorageKeyPreview'
 import { isSampleContractId } from '../../lib/demoContract'
 import { rawInspectorFields } from '../../lib/spec/rawInspectorFields'
 import { structSchemaFields } from '../../lib/spec/structSchemaFields'
@@ -558,6 +559,18 @@ export function InspectShell({
               This key path does not match a stored ledger entry.
             </p>
           </div>
+        </Card>
+      ) : null}
+
+      {inspectedNode && entry && keyPath !== entry.key ? (
+        <Card>
+          <section aria-label="Selected value" className="p-6 space-y-2">
+            <Heading size="sm" as="h2">Selected value</Heading>
+            <p className="text-sm text-text-muted">
+              Type: {inspectedNode.kind === 'primitive' ? inspectedNode.scType : inspectedNode.kind}
+            </p>
+            <code className="text-white break-all">{formatStorageKeyPreview(inspectedNode)}</code>
+          </section>
         </Card>
       ) : null}
 

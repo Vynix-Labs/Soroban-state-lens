@@ -406,6 +406,7 @@ const createSnapshotSlice = (
         ledgerSequence,
         ledgerData: clonedEntries,
         label: normalizedLabel,
+        source: isSampleContractId(normalizedContractId) ? 'fixture' as const : 'live' as const,
       }
 
       const retentionLimit = Math.min(
