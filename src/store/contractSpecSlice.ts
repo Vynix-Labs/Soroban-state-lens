@@ -433,6 +433,18 @@ export const createContractSpecSlice = (
       guard.cancel()
       return { ok: false, reason: 'Spec load aborted', skipped: true }
     }
+    const recordLoadError = (reason: string) => {
+      if (get().contractSpecSources[key]?.kind !== 'upload') {
+        get().setContractSpecError(normalizedContractId, reason)
+        return
+      }
+      set((state) => ({
+        contractSpecErrors: { ...state.contractSpecErrors, [key]: reason.slice(0, 500) },
+        contractSpecLoadStatuses: {
+          ...state.contractSpecLoadStatuses, [key]: ContractSpecLoadStatus.SUCCESS,
+        },
+      }))
+    }
     let committed = false
 
     updateStatus(ContractSpecLoadStatus.LOADING)
@@ -455,7 +467,7 @@ export const createContractSpecSlice = (
       if (!result.ok) {
         if (
           !commitIfCurrent(() =>
-            get().setContractSpecError(normalizedContractId, result.reason),
+            recordLoadError(result.reason),
           )
         ) {
           return abortedResult()
@@ -484,7 +496,7 @@ export const createContractSpecSlice = (
         error instanceof Error ? error.message : 'Failed to load contract spec'
       if (
         !commitIfCurrent(() =>
-          get().setContractSpecError(normalizedContractId, reason),
+          recordLoadError(reason),
         )
       ) {
         return abortedResult()

@@ -4,6 +4,7 @@ import Sidebar from '../../components/global/Sidebar'
 import { resetStore, useLensStore } from '../../store/lensStore'
 import { formatContractIdShort } from '../../lib/format/formatContractIdShort'
 import { NETWORK_CONFIG_STORAGE_KEY } from '../../store/persistence'
+import * as snapshotExport from '../../lib/diff/exportSnapshotDiff'
 import type { LedgerEntry } from '../../store/types'
 
 const makeEntry = (
@@ -66,6 +67,27 @@ describe('Sidebar History Panel', () => {
     expect(screen.getByText('Compare History')).toBeTruthy()
     expect(screen.getByText('No Active Contract')).toBeTruthy()
     expect(screen.getByText(/Load a contract in the explorer/i)).toBeTruthy()
+  })
+
+  it('shows discarded entries beside the affected snapshot', () => {
+    const state = useLensStore.getState()
+    state.setActiveContractId('c1')
+    state.addSnapshot('c1', {}, 10, 'Damaged capture')
+    const snapshots = useLensStore.getState().snapshots
+    const networkId = Object.keys(snapshots)[0]
+    const capture = snapshots[networkId]?.c1?.[0]
+    if (!capture) throw new Error('Snapshot was not created')
+    useLensStore.setState({
+      snapshots: {
+        ...snapshots,
+        [networkId]: {
+          ...snapshots[networkId],
+          c1: [{ ...capture, incomplete: true, rejectedEntryCount: 2 }],
+        },
+      },
+    })
+    render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
+    expect(screen.getByText('2 entries discarded during restore')).toBeTruthy()
   })
 
   it('renders capture first empty state when activeContractId is set but snapshots < 2', () => {
@@ -151,6 +173,7 @@ describe('Sidebar History Panel', () => {
   })
 
   it('displays counts for created, deleted, modified, and unchanged entries', () => {
+    const download = vi.spyOn(snapshotExport, 'downloadSnapshotDiffExport').mockImplementation(() => {})
     const state = useLensStore.getState()
     state.setActiveContractId('c1')
 
@@ -194,6 +217,10 @@ describe('Sidebar History Panel', () => {
     // Unchanged should be 1
     expect(screen.getByText('1')).toBeTruthy()
     expect(screen.getByText('Unchanged')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Download snapshot diff as JSON/i }))
+    expect(download.mock.calls[0][0].summary).toEqual({
+      created: 1, deleted: 1, modified: 1, unchanged: 1, total: 4,
+    })
   })
 
   it('updates the diff summary when an older snapshot pair is selected', () => {

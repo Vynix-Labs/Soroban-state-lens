@@ -61,3 +61,11 @@ export function buildInspectBreadcrumb(
     ],
   }
 }
+/** Return the decoded tree paths leading from a ledger root to the selection. */
+export function inspectAncestorPaths(root: string, selected: string): Array<string> {
+  if (selected === root) return [root]
+  if (!selected.startsWith(root + '.')) return []
+  const parts = selected.slice(root.length + 1).split('.')
+  if (!parts.every((part) => /^(item-\d+|entry-\d+-(key|value))$/.test(part))) return []
+  return [root, ...parts.map((_, index) => root + '.' + parts.slice(0, index + 1).join('.'))]
+}

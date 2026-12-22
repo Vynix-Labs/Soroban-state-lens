@@ -16,9 +16,16 @@ interface PersistedSnapshot {
   entries: Record<string, PersistedSnapshotEntry>
   label?: string
   incomplete?: boolean
+  rejectedEntryCount?: number
 }
 
 export type PersistedSnapshots = Array<PersistedSnapshot>
+
+export function boundedRejectedEntryCount(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? Math.min(value, 9999)
+    : 0
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -214,6 +221,7 @@ export function serializeSnapshots(
         ledgerSequence: snapshot.ledgerSequence,
         ...(snapshot.label === undefined ? {} : { label: snapshot.label }),
         ...(snapshot.incomplete ? { incomplete: true } : {}),
+        ...(snapshot.rejectedEntryCount ? { rejectedEntryCount: snapshot.rejectedEntryCount } : {}),
         entries: Object.fromEntries(
           Object.entries(snapshot.ledgerData).map(([key, entry]) => [
             key,
@@ -262,10 +270,13 @@ export function hydrateSnapshots(
       }
 
       const ledgerData: Record<string, LedgerEntry> = {}
+      let rejectedEntryCount = boundedRejectedEntryCount(candidate.rejectedEntryCount)
       for (const [key, entry] of Object.entries(rawEntries)) {
         const hydratedEntry = deserializeEntry(entry)
-        if (hydratedEntry) {
+        if (hydratedEntry && hydratedEntry.key === key && hydratedEntry.contractId === contractId && candidate.contractId === contractId) {
           ledgerData[key] = hydratedEntry
+        } else {
+          rejectedEntryCount = Math.min(rejectedEntryCount + 1, 9999)
         }
       }
 
@@ -278,7 +289,8 @@ export function hydrateSnapshots(
             ? candidate.ledgerSequence
             : 0,
         ledgerData,
-        ...(candidate.incomplete === true ? { incomplete: true } : {}),
+        ...(candidate.incomplete === true || rejectedEntryCount > 0 ? { incomplete: true } : {}),
+        ...(rejectedEntryCount > 0 ? { rejectedEntryCount } : {}),
         ...(typeof candidate.label === 'string'
           ? { label: candidate.label }
           : {}),
