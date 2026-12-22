@@ -5,6 +5,7 @@ import { useLensStore, useWatchlist } from '../../../store/lensStore'
 import { PinnedTime } from '../../../components/global/PinnedTime'
 import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { watchlistQuery } from './-watchlistQuery'
 import { watchlistExplorerTarget } from './-watchlistExplorerTarget'
 import { nextWatchlistFocusKey } from './-watchlistFocus'
 import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
@@ -31,6 +32,12 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const query = watchlistQuery(normalizedContractId, watchlistItems.map((item) => item.keyPath))
+  const openAll = () => {
+    if (!query.keys.length) return
+    void navigate({ to: '/contracts/$contractId/explorer', params: { contractId: normalizedContractId },
+      search: { keys: query.keys.join(','), mode: 'live' } })
+  }
   const restoreWatchlistItem = useLensStore((state) => state.restoreWatchlistItem)
   const networkId = useLensStore((state) => state.networkConfig.networkId)
   const [undo, setUndo] = useState<{ item: WatchlistItem; networkId: string } | null>(null)
@@ -92,6 +99,12 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      {watchlistItems.length > 0 && <div>
+        {query.skipped > 0 && <p role="status">{query.skipped} incompatible or excess pins will be skipped.</p>}
+        <Button variant="secondary" size="sm" disabled={!query.keys.length} onClick={openAll}>
+          Open valid keys in Explorer
+        </Button>
+      </div>}
       {undo && undo.item.contractId === normalizedContractId && undo.networkId === networkId && (
         <div role="status">Pin removed. <Button variant="secondary" size="sm" onClick={() => {
           restoreWatchlistItem(undo.item)
