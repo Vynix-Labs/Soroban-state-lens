@@ -486,6 +486,11 @@ export function InspectShell({
                     <code className="text-white font-mono break-all">
                       {formatFunctionSignature(fn)}
                     </code>
+                    {decodeXdrString(fn.wire.doc()).trim() && (
+                      <p className="text-text-muted whitespace-pre-wrap">
+                        {decodeXdrString(fn.wire.doc())}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

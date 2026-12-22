@@ -915,3 +915,39 @@ it('filters callable functions by name', () => {
   fireEvent.change(filter, { target: { value: '' } })
   expect(screen.getByText(/transfer\(/)).toBeTruthy()
 })
+
+it('renders function documentation as text', () => {
+  const functions = [
+    new xdr.ScSpecFunctionV0({
+      doc: 'Documented <b>text</b>',
+      name: 'transfer',
+      inputs: [],
+      outputs: [],
+    }),
+    new xdr.ScSpecFunctionV0({
+      doc: '',
+      name: 'balance',
+      inputs: [],
+      outputs: [],
+    }),
+  ]
+  const extracted = extractContractspecv0(
+    createContractSpecWasm(
+      functions.map((fn) => xdr.ScSpecEntry.scSpecEntryFunctionV0(fn)),
+    ),
+  )
+  if (!extracted.ok) throw new Error('Fixture extraction failed')
+  const parsed = parseContractSpec(extracted.payload)
+  if (!parsed.ok) throw new Error(parsed.reason)
+  useLensStore.getState().setContractSpec('C123', parsed.spec)
+  render(
+    <InspectShell
+      contractId="C123"
+      normalizedContractId="C123"
+      keyPath="/state/ledger"
+    />,
+  )
+
+  expect(screen.getByText('Documented <b>text</b>')).toBeTruthy()
+  expect(screen.queryByText('Undocumented')).toBeNull()
+})
