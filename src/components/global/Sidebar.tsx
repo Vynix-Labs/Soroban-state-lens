@@ -372,6 +372,7 @@ export default function Sidebar({
  */
 function HistoryPanel() {
   const activeContractId = useLensStore((state) => state.activeContractId)
+  const networkId = useLensStore((state) => state.networkConfig.networkId)
   const snapshots = useSnapshots(activeContractId ?? '')
   const snapshotPersistenceFailed = useSyncExternalStore(
     subscribeToSnapshotPersistence,
@@ -490,8 +491,8 @@ function HistoryPanel() {
     ) {
       return null
     }
-    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot)
-  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot])
+    return exportSnapshotDiff(comparisonPreviousSnapshot, comparisonNextSnapshot, networkId)
+  }, [comparisonPreviousSnapshot, comparisonNextSnapshot, incompleteSnapshot, networkId])
 
   const diffSummary = useMemo(() => {
     if (!comparison || !comparisonPreviousSnapshot || !comparisonNextSnapshot) return null
