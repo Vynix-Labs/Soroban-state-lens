@@ -7,6 +7,7 @@ import { rawInspectorFields } from '../../lib/spec/rawInspectorFields'
 import { structSchemaFields } from '../../lib/spec/structSchemaFields'
 import { resolveStructFieldRows } from '../../lib/spec/resolveStructFieldRows'
 import { findCompatibleStructs } from '../../lib/spec/findCompatibleStructs'
+import { selectedScValXdr } from '../../lib/network/selectedScValXdr'
 import { resolveNodeAtPath } from '../../lib/tree/resolveNodeAtPath'
 import { isContractId } from '../../lib/validation/isContractId'
 import { useLensStore } from '../../store/lensStore'
@@ -147,6 +148,17 @@ export function InspectShell({
   )
   const isPinned = useLensStore((state) => state.getWatchlistForContract(normalizedContractId || contractId)
     .some((item) => item.keyPath === entry?.key))
+  const [valueCopyStatus, setValueCopyStatus] = useState('')
+  const selectedXdr = entry?.rawXdr ? selectedScValXdr(entry.rawXdr, entry.key, keyPath) : undefined
+  const copySelected = async () => {
+    if (!selectedXdr) return
+    try {
+      await navigator.clipboard.writeText(selectedXdr)
+      setValueCopyStatus('Selected ScVal copied.')
+    } catch {
+      setValueCopyStatus('Could not copy selected ScVal.')
+    }
+  }
   const [copied, setCopied] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const copiedResetTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -731,7 +743,7 @@ export function InspectShell({
                 as="h3"
                 className="text-text-muted uppercase tracking-widest text-[11px] font-bold"
               >
-                Raw XDR
+                Ledger entry XDR
               </Heading>
               <Button
                 variant="secondary"
@@ -739,9 +751,11 @@ export function InspectShell({
                 onClick={handleCopyXDR}
                 disabled={!entry.rawXdr}
               >
-                {copied ? 'Copied!' : 'Copy'}
+                {copied ? 'Copied!' : 'Copy ledger entry XDR'}
               </Button>
             </div>
+            {selectedXdr && <button type="button" onClick={() => void copySelected()}>Copy selected ScVal XDR</button>}
+            <p role="status">{valueCopyStatus}</p>
             <div className="bg-surface-dark rounded p-3 max-h-48 overflow-auto">
               <code className="text-xs text-text-secondary font-mono break-words">
                 {entry.rawXdr || 'Raw XDR is not available for this entry.'}
