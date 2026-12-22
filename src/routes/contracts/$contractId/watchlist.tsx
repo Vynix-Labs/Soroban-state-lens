@@ -1,7 +1,12 @@
 import { Button, Card, Heading } from '@stellar/design-system'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLensStore, useWatchlist } from '../../../store/lensStore'
+import { PinnedTime } from '../../../components/global/PinnedTime'
+import { WatchlistKeyPreview } from '../../../components/global/WatchlistKeyPreview'
 import { validateContractRouteParam } from './-validateContractRouteParam'
+import { nextWatchlistFocusKey } from './-watchlistFocus'
+import { canonicalWatchlistKey } from './-canonicalWatchlistKey'
 
 export const Route = createFileRoute('/contracts/$contractId/watchlist')({
   component: WatchlistRoute,
@@ -24,6 +29,25 @@ function WatchlistRoute() {
   const navigate = Route.useNavigate()
   const watchlistItems = useWatchlist(normalizedContractId)
   const removeFromWatchlist = useLensStore((state) => state.removeFromWatchlist)
+  const actions = useRef(new Map<string, HTMLSpanElement>())
+  const emptyHeading = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef<{ key: string | null } | null>(null)
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return
+    const { key } = pendingFocus.current
+    pendingFocus.current = null
+    if (key) actions.current.get(key)?.querySelector('button')?.focus()
+    else emptyHeading.current?.focus()
+  })
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyStatus('Key copied.')
+    } catch {
+      setCopyStatus('Could not copy the key.')
+    }
+  }
 
   const handleInspect = (keyPath: string) => {
     void navigate({
@@ -33,6 +57,7 @@ function WatchlistRoute() {
   }
 
   const handleRemove = (keyPath: string) => {
+    pendingFocus.current = { key: nextWatchlistFocusKey(watchlistItems.map((item) => item.keyPath), keyPath) }
     removeFromWatchlist(normalizedContractId, keyPath)
   }
 
@@ -50,13 +75,14 @@ function WatchlistRoute() {
           </Heading>
         </div>
       </header>
+      <div role="status">{copyStatus}</div>
 
       {watchlistItems.length === 0 ? (
         <Card>
           <div className="p-6 space-y-4">
-            <Heading size="sm" as="h2" className="text-white font-bold">
-              No saved watchlist items
-            </Heading>
+            <div ref={emptyHeading} tabIndex={-1}>
+              <Heading size="sm" as="h2" className="text-white font-bold">No saved watchlist items</Heading>
+            </div>
             <p className="text-text-muted text-sm">
               You do not have any pinned keys for this contract yet. Navigate
               from discovery or inspect a key to add items to the watchlist.
@@ -69,15 +95,19 @@ function WatchlistRoute() {
             <Card key={item.keyPath}>
               <div className="p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
-                  <div className="text-sm font-mono text-white break-all">
-                    {item.keyPath}
-                  </div>
+                  <WatchlistKeyPreview keyPath={item.keyPath} />
                   <div className="text-xs text-text-muted mt-1">
-                    Pinned {new Date(item.timestamp).toLocaleString()}
+                    Pinned <PinnedTime timestamp={item.timestamp} />
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {canonicalWatchlistKey(normalizedContractId, item.keyPath) && (
+                    <Button variant="secondary" size="sm" onClick={() => {
+                      const key = canonicalWatchlistKey(normalizedContractId, item.keyPath)
+                      if (key) void copyKey(key)
+                    }}>Copy key XDR</Button>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -85,13 +115,16 @@ function WatchlistRoute() {
                   >
                     Inspect
                   </Button>
-                  <Button
+                  <span ref={(element) => {
+                    if (element) actions.current.set(item.keyPath, element)
+                    else actions.current.delete(item.keyPath)
+                  }}><Button
                     variant="secondary"
                     size="sm"
                     onClick={() => handleRemove(item.keyPath)}
                   >
                     Remove
-                  </Button>
+                  </Button></span>
                 </div>
               </div>
             </Card>
