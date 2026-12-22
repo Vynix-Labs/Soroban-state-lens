@@ -161,6 +161,46 @@ describe('Discovery route', () => {
     ).toHaveLength(1)
   })
 
+  it('shows the simulation ledger beside the function name when present', async () => {
+    mockRpcResponse((request) =>
+      request.method === 'getLatestLedger'
+        ? { result: { sequence: 123 } }
+        : {
+            result: {
+              latestLedger: 456,
+              footprint: { readOnly: ['read-key'] },
+            },
+          },
+    )
+    renderDiscoveryRoute()
+    await fillValidForm()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simulate transaction' }),
+    )
+
+    expect(await screen.findByText('#456')).toBeTruthy()
+    expect(screen.getByTestId('simulation-ledger').textContent).toContain(
+      'Ledger',
+    )
+    expect(screen.getAllByText('read_state').length).toBeGreaterThan(0)
+  })
+
+  it('does not fabricate a simulation ledger when it is omitted', async () => {
+    mockRpcResponse((request) =>
+      request.method === 'getLatestLedger'
+        ? { result: { sequence: 123 } }
+        : { result: { footprint: { readOnly: ['read-key'] } } },
+    )
+    renderDiscoveryRoute()
+    await fillValidForm()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simulate transaction' }),
+    )
+
+    expect(await screen.findByText('read-key')).toBeTruthy()
+    expect(screen.queryByTestId('simulation-ledger')).toBeNull()
+  })
+
   it('clears footprint results only when transaction XDR changes', async () => {
     mockRpcResponse((request) =>
       request.method === 'getLatestLedger'
