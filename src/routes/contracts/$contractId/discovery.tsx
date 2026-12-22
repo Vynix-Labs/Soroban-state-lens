@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
 import { Button, Card, Heading, IconButton } from '@stellar/design-system'
+import { buildFootprintExport } from '../../../lib/network/buildFootprintExport'
 import { InvocationArguments } from '../../../components/discovery/InvocationArguments'
 import { FootprintKeyPreview } from '../../../components/discovery/FootprintKeyPreview'
 import { decodeInvocationPreview } from '../../../lib/network/decodeInvocationPreview'
@@ -95,16 +96,40 @@ export function DiscoveryStateView({
     onRetry?.()
   }, [onRetry])
 
+  const [copyFeedback, setCopyFeedback] = useState('')
+  const copyKey = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopyFeedback('Footprint key copied.')
+    } catch {
+      setCopyFeedback('Could not copy the footprint key.')
+    }
+  }
   const keys = useMemo(() => dedupeDiscoveryKeys(state.keys), [state.keys])
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
-  useEffect(() => { setExcluded(new Set()) }, [state.keys])
-  const compatible = useMemo(() => keys.filter(({ keyPath }) => {
-    return !contractId ? resolveContractDataLedgerKey(keyPath).ok : classifyExplorerKey(keyPath, contractId).eligible
-  }), [keys, contractId])
+  useEffect(() => {
+    setExcluded(new Set())
+  }, [state.keys])
+  const compatible = useMemo(
+    () =>
+      keys.filter(({ keyPath }) => {
+        return !contractId
+          ? resolveContractDataLedgerKey(keyPath).ok
+          : classifyExplorerKey(keyPath, contractId).eligible
+      }),
+    [keys, contractId],
+  )
   const selected = compatible.filter(({ keyPath }) => !excluded.has(keyPath))
-  const eligibility = useMemo(() => new Map(keys.map(({ keyPath }) => [keyPath,
-    contractId ? classifyExplorerKey(keyPath, contractId) : null,
-  ])), [keys, contractId])
+  const eligibility = useMemo(
+    () =>
+      new Map(
+        keys.map(({ keyPath }) => [
+          keyPath,
+          contractId ? classifyExplorerKey(keyPath, contractId) : null,
+        ]),
+      ),
+    [keys, contractId],
+  )
 
   if (state.status === 'loading') {
     return (
@@ -212,7 +237,7 @@ export function DiscoveryStateView({
         className="sr-only"
       >
         Discovery complete. {keys.length} key{keys.length === 1 ? '' : 's'}{' '}
-        found.
+        found. {copyFeedback}
       </p>
       <div className="space-y-4">
         <Heading
@@ -224,12 +249,22 @@ export function DiscoveryStateView({
         </Heading>
 
         {keys.length > 0 && onOpenInExplorer ? (
-          <Button variant="secondary" size="sm" disabled={!selected.length || selected.length > MAX_LEDGER_ENTRY_KEYS}
-            onClick={() => onOpenInExplorer(selected.map(({ keyPath }) => keyPath))}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={
+              !selected.length || selected.length > MAX_LEDGER_ENTRY_KEYS
+            }
+            onClick={() =>
+              onOpenInExplorer(selected.map(({ keyPath }) => keyPath))
+            }
+          >
             Open in Explorer
           </Button>
         ) : null}
-        {selected.length > MAX_LEDGER_ENTRY_KEYS && <p role="status">Select at most {MAX_LEDGER_ENTRY_KEYS} keys.</p>}
+        {selected.length > MAX_LEDGER_ENTRY_KEYS && (
+          <p role="status">Select at most {MAX_LEDGER_ENTRY_KEYS} keys.</p>
+        )}
 
         <div className="grid gap-3">
           {keys.length > 0 ? (
@@ -238,22 +273,34 @@ export function DiscoveryStateView({
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     {compatible.some((key) => key.keyPath === item.keyPath) && (
-                      <label><input type="checkbox" checked={!excluded.has(item.keyPath)}
-                        onChange={(event) => {
-                          const checked = event.target.checked
-                          setExcluded((previous) => {
-                          const next = new Set(previous)
-                          if (checked) next.delete(item.keyPath)
-                          else next.add(item.keyPath)
-                          return next
-                        }) }} /> Open in Explorer</label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!excluded.has(item.keyPath)}
+                          onChange={(event) => {
+                            const checked = event.target.checked
+                            setExcluded((previous) => {
+                              const next = new Set(previous)
+                              if (checked) next.delete(item.keyPath)
+                              else next.add(item.keyPath)
+                              return next
+                            })
+                          }}
+                        />{' '}
+                        Open in Explorer
+                      </label>
                     )}
                     <FootprintKeyPreview keyPath={item.keyPath} />
                     <div className="text-xs text-text-muted mt-1">
                       {item.type}
                     </div>
                     {eligibility.get(item.keyPath)?.eligible === false && (
-                      <p className="text-xs text-text-muted">{(eligibility.get(item.keyPath) as { reason: string }).reason}</p>
+                      <p className="text-xs text-text-muted">
+                        {
+                          (eligibility.get(item.keyPath) as { reason: string })
+                            .reason
+                        }
+                      </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -264,6 +311,13 @@ export function DiscoveryStateView({
                       aria-label="Add to watchlist"
                     />
                   </div>
+                  <button
+                    type="button"
+                    aria-label={'Copy footprint key ' + (idx + 1)}
+                    onClick={() => void copyKey(item.keyPath)}
+                  >
+                    Copy key
+                  </button>
                 </div>
               </Card>
             ))
@@ -316,6 +370,7 @@ export function DiscoveryRoute() {
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const [simulatedFunction, setSimulatedFunction] = useState('')
   const [simulatedLedger, setSimulatedLedger] = useState<number | null>(null)
+  const [resourceFee, setResourceFee] = useState<string | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
   const [state, setState] = useState(() =>
     buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -419,6 +474,27 @@ export function DiscoveryRoute() {
     setWatchlistFeedback(
       added ? 'Added to watchlist.' : 'Already in watchlist.',
     )
+  }
+
+  const downloadFootprint = () => {
+    const network = useLensStore.getState().networkConfig
+    const payload = buildFootprintExport(
+      normalizedContractId,
+      simulatedFunction,
+      network.networkId,
+      simulatedLedger,
+      state.keys,
+    )
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+      }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'simulation-footprint.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
   const handleOpenInExplorer = (keys: Array<string>) => {
@@ -525,6 +601,7 @@ export function DiscoveryRoute() {
       })
       setSimulatedFunction(requestedFunctionName.trim())
       setSimulatedLedger(result.latestLedger ?? null)
+      setResourceFee(result.minResourceFee ?? null)
       setState(
         buildDiscoveryLoadState({
           status: keys.length > 0 ? 'success' : 'empty',
@@ -537,6 +614,14 @@ export function DiscoveryRoute() {
         activeRequest.current = null
       }
     }
+  }
+
+  const cancelSimulation = () => {
+    activeRequest.current?.abort()
+    activeRequest.current = null
+    setSimulatedFunction('')
+    setSimulatedLedger(null)
+    setState(buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }))
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -689,6 +774,16 @@ export function DiscoveryRoute() {
           >
             {isSubmitting ? 'Simulating…' : 'Simulate transaction'}
           </Button>
+          {isSubmitting && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={cancelSimulation}
+            >
+              Cancel
+            </Button>
+          )}
         </div>
       </form>
 
@@ -698,6 +793,9 @@ export function DiscoveryRoute() {
           <Heading size="sm" as="h2" className="font-mono text-white">
             {simulatedFunction}
           </Heading>
+          {resourceFee !== null && (
+            <span>Minimum resource fee: {resourceFee} stroops</span>
+          )}
           {simulatedLedger !== null ? (
             <span
               data-testid="simulation-ledger"
@@ -709,6 +807,18 @@ export function DiscoveryRoute() {
           ) : null}
         </div>
       ) : null}
+
+      {simulatedFunction &&
+        (state.status === 'success' || state.status === 'empty') && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={downloadFootprint}
+          >
+            Download footprint JSON
+          </Button>
+        )}
 
       <DiscoveryStateView
         contractId={normalizedContractId}
