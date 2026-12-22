@@ -74,6 +74,7 @@ vi.mock('../../workers/createDecoderWorker', () => ({
 }))
 
 vi.mock('../../lib/network/getLedgerEntries', () => ({
+  MAX_LEDGER_ENTRY_KEYS: 200,
   getLedgerEntries: vi.fn(),
 }))
 

@@ -10,6 +10,7 @@ import {
 } from '../../../lib/tree/flattenTree'
 import { buildExplorerShareUrl } from '../../../lib/network/buildExplorerShareUrl'
 import { filterTreeRoots } from '../../../lib/tree/filterTreeRoots'
+import { MAX_LEDGER_ENTRY_KEYS } from '../../../lib/network/getLedgerEntries'
 import { findMissingLedgerKeys } from '../../../lib/network/findMissingLedgerKeys'
 import { useContractLedgerPolling } from '../../../lib/network/useContractLedgerPolling'
 import {
@@ -22,7 +23,7 @@ import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLed
 import { ContractLoadStatus } from '../../../store/types'
 import { useLensStore, useSnapshots } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
-import { dedupeExplorerKeys, removeExplorerKey, validateExplorerSearch } from './-validateExplorerSearch'
+import { addExplorerKey, dedupeExplorerKeys, removeExplorerKey, validateExplorerSearch } from './-validateExplorerSearch'
 import type { DurabilityFilter } from '../../../lib/tree/filterTreeRoots'
 import type { LedgerEntry } from '../../../store/types'
 import type { FlattenTreeRoot } from '../../../lib/tree/flatTreeRow'
@@ -301,9 +302,11 @@ function ContractExplorer() {
       return
     }
 
-    const nextKeys = dedupeExplorerKeys(
-      [...keys, resolution.canonicalKey].join(','),
-    )
+    const nextKeys = addExplorerKey(keys, resolution.canonicalKey, MAX_LEDGER_ENTRY_KEYS)
+    if (nextKeys === null) {
+      setManualKeyError('The requested key limit has been reached. Remove a key first.')
+      return
+    }
     setManualKeyInput('')
     void navigate({
       to: '/contracts/$contractId/explorer',
@@ -502,6 +505,7 @@ function ContractExplorer() {
       {search.mode === 'live' && keys.length > 0 && (
         <section aria-label="Requested ledger keys" className="space-y-2">
           <Heading size="sm" as="h2">Requested keys</Heading>
+          <p>{keys.length} of {MAX_LEDGER_ENTRY_KEYS} unique keys requested.</p>
           <ul className="space-y-1">
             {keys.map((key, index) => (
               <li key={key} className="flex items-center gap-3">
@@ -545,6 +549,7 @@ function ContractExplorer() {
                 >
                   Add one contract-data ledger key
                 </label>
+                <p className="text-xs text-text-muted">{keys.length} of {MAX_LEDGER_ENTRY_KEYS} unique keys requested. Remove a key to add another at the limit.</p>
                 <div className="flex gap-2">
                   <input
                     id="manual-contract-data-key"

@@ -16,6 +16,15 @@ export function InvocationArguments({
 }: {
   argumentXdr: ReadonlyArray<string>
 }) {
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyArgument = async (index: number) => {
+    try {
+      await navigator.clipboard.writeText(argumentXdr[index])
+      setCopyStatus('Argument ' + (index + 1) + ' XDR copied.')
+    } catch {
+      setCopyStatus('Could not copy argument ' + (index + 1) + ' XDR.')
+    }
+  }
   const [result, setResult] = useState<{
     source: ReadonlyArray<string>
     previews: Array<ArgumentPreview>
@@ -80,12 +89,20 @@ export function InvocationArguments({
                 Argument {index + 1}:{' '}
                 <span className="font-mono">{preview.type}</span>
               </p>
+              <button type="button" onClick={() => void copyArgument(index)}>
+                Copy argument {index + 1} XDR
+              </button>
               <pre className="whitespace-pre-wrap break-all">
                 {preview.text}
               </pre>
             </li>
           ))}
         </ol>
+      )}
+      {copyStatus && (
+        <p role="status" aria-live="polite">
+          {copyStatus}
+        </p>
       )}
       {argumentXdr.length > MAX_ARGUMENT_PREVIEWS ? (
         <p>

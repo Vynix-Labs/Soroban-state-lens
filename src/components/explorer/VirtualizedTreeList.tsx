@@ -85,13 +85,21 @@ export function VirtualizedTreeList({
     }
   }
 
-  const moveFocus = (direction: 'up' | 'down' | 'left' | 'right') => {
+  const moveFocus = (direction: 'up' | 'down' | 'first' | 'last' | 'left' | 'right') => {
     if (rows.length === 0) {
       return
     }
 
     const row = rows.at(focusedRowIndex)
     if (!row) return
+    if (direction === 'first' || direction === 'last') {
+      const nextIndex = direction === 'first' ? 0 : rows.length - 1
+      if (nextIndex === focusedRowIndex) return
+      pendingFocusRef.current = true
+      setFocusedRowIndex(nextIndex)
+      scrollRowIntoView(nextIndex)
+      return
+    }
     if (direction === 'right' && row.hasChildren && !expandedIds.has(row.id)) {
       onToggleExpand?.(row.id)
       return
