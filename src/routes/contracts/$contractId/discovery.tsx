@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
 import { Button, Card, Heading, IconButton } from '@stellar/design-system'
 import { InvocationArguments } from '../../../components/discovery/InvocationArguments'
+import { FootprintKeyPreview } from '../../../components/discovery/FootprintKeyPreview'
 import { decodeInvocationPreview } from '../../../lib/network/decodeInvocationPreview'
 import { normalizeFootprintKeys } from '../../../lib/network/normalizeFootprintKeys'
 import { MAX_LEDGER_ENTRY_KEYS } from '../../../lib/network/getLedgerEntries'
 import { simulateTransaction } from '../../../lib/network/simulateTransaction'
 import { isFunctionName } from '../../../lib/validation/isFunctionName'
 import { resolveContractDataLedgerKey } from '../../../lib/validation/resolveLedgerKey'
+import { classifyExplorerKey } from '../../../lib/validation/classifyExplorerKey'
 import { useLensStore } from '../../../store/lensStore'
 import { validateContractRouteParam } from './-validateContractRouteParam'
 
@@ -97,10 +99,12 @@ export function DiscoveryStateView({
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
   useEffect(() => { setExcluded(new Set()) }, [state.keys])
   const compatible = useMemo(() => keys.filter(({ keyPath }) => {
-    const resolved = resolveContractDataLedgerKey(keyPath)
-    return resolved.ok && (!contractId || resolved.contractId === contractId)
+    return !contractId ? resolveContractDataLedgerKey(keyPath).ok : classifyExplorerKey(keyPath, contractId).eligible
   }), [keys, contractId])
   const selected = compatible.filter(({ keyPath }) => !excluded.has(keyPath))
+  const eligibility = useMemo(() => new Map(keys.map(({ keyPath }) => [keyPath,
+    contractId ? classifyExplorerKey(keyPath, contractId) : null,
+  ])), [keys, contractId])
 
   if (state.status === 'loading') {
     return (
@@ -244,12 +248,13 @@ export function DiscoveryStateView({
                           return next
                         }) }} /> Open in Explorer</label>
                     )}
-                    <div className="text-sm font-mono text-white truncate">
-                      {item.keyPath}
-                    </div>
+                    <FootprintKeyPreview keyPath={item.keyPath} />
                     <div className="text-xs text-text-muted mt-1">
                       {item.type}
                     </div>
+                    {eligibility.get(item.keyPath)?.eligible === false && (
+                      <p className="text-xs text-text-muted">{(eligibility.get(item.keyPath) as { reason: string }).reason}</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <IconButton
@@ -310,6 +315,7 @@ export function DiscoveryRoute() {
   const [attemptedSubmit, setAttemptedSubmit] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const [simulatedFunction, setSimulatedFunction] = useState('')
+  const [simulatedLedger, setSimulatedLedger] = useState<number | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
   const [state, setState] = useState(() =>
     buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -353,6 +359,7 @@ export function DiscoveryRoute() {
         activeRequest.current?.abort()
         activeRequest.current = null
         setSimulatedFunction('')
+        setSimulatedLedger(null)
         setWatchlistFeedback('')
         setState(
           buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -395,6 +402,7 @@ export function DiscoveryRoute() {
       activeRequest.current?.abort()
       activeRequest.current = null
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
       )
@@ -420,7 +428,7 @@ export function DiscoveryRoute() {
       to: '/contracts/$contractId/explorer',
       params: { contractId: normalizedContractId },
       search: {
-        keys: keys.join(','),
+        keys: [...new Set(keys)].join(','),
         mode: 'live',
       },
     })
@@ -435,6 +443,7 @@ export function DiscoveryRoute() {
     const invocation = decodeInvocationPreview(requestedTransaction.trim())
     if (!invocation.ok && invocation.error === 'invalid_xdr') {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -448,6 +457,7 @@ export function DiscoveryRoute() {
       invocation.preview.contractId !== normalizedContractId
     ) {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -458,6 +468,7 @@ export function DiscoveryRoute() {
     }
     if (!invocation.ok && invocation.error === 'unsupported_transaction') {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -472,6 +483,7 @@ export function DiscoveryRoute() {
     const network = useLensStore.getState().networkConfig
     activeRequest.current = controller
     setSimulatedFunction('')
+    setSimulatedLedger(null)
     setState(buildDiscoveryLoadState({ status: 'loading' }))
 
     try {
@@ -512,6 +524,7 @@ export function DiscoveryRoute() {
         arguments: inputState.arguments,
       })
       setSimulatedFunction(requestedFunctionName.trim())
+      setSimulatedLedger(result.latestLedger ?? null)
       setState(
         buildDiscoveryLoadState({
           status: keys.length > 0 ? 'success' : 'empty',
@@ -678,6 +691,24 @@ export function DiscoveryRoute() {
           </Button>
         </div>
       </form>
+
+      {simulatedFunction &&
+      (state.status === 'success' || state.status === 'empty') ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading size="sm" as="h2" className="font-mono text-white">
+            {simulatedFunction}
+          </Heading>
+          {simulatedLedger !== null ? (
+            <span
+              data-testid="simulation-ledger"
+              className="text-sm text-text-muted"
+            >
+              Ledger{' '}
+              <span className="font-mono text-white">#{simulatedLedger}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <DiscoveryStateView
         contractId={normalizedContractId}
