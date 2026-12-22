@@ -22,6 +22,7 @@ interface InspectShellProps {
   normalizedContractId: string
   keyPath: string
   keyPathError?: string
+  explorerSearch?: { keys?: string; mode?: 'demo' | 'live' }
 }
 
 function isNodeLike(value: unknown): value is Node {
@@ -38,6 +39,7 @@ export function InspectShell({
   normalizedContractId,
   keyPath,
   keyPathError,
+  explorerSearch,
 }: InspectShellProps) {
   const addToWatchlist = useLensStore((state) => state.addToWatchlist)
   const autoLoadSpec = useLensStore((state) => state.preferences.autoLoadSpec)
@@ -258,10 +260,12 @@ export function InspectShell({
             to="/contracts/$contractId/explorer"
             params={{ contractId }}
             search={{
-              keys: '',
-              mode: isSampleContractId(normalizedContractId || contractId)
-                ? 'demo'
-                : 'live',
+              keys: explorerSearch?.keys ?? '',
+              mode:
+                explorerSearch?.mode ??
+                (isSampleContractId(normalizedContractId || contractId)
+                  ? 'demo'
+                  : 'live'),
             }}
             aria-label="Back to explorer"
             className="text-sm text-primary hover:underline font-mono whitespace-nowrap"
