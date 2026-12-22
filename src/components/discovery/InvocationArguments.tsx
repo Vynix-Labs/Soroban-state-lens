@@ -99,9 +99,11 @@ export function InvocationArguments({
           ))}
         </ol>
       )}
-      <p role="status" aria-live="polite">
-        {copyStatus}
-      </p>
+      {copyStatus && (
+        <p role="status" aria-live="polite">
+          {copyStatus}
+        </p>
+      )}
       {argumentXdr.length > MAX_ARGUMENT_PREVIEWS ? (
         <p>
           Showing the first {MAX_ARGUMENT_PREVIEWS} of {argumentXdr.length}{' '}
