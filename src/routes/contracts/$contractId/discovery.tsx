@@ -286,6 +286,7 @@ export function DiscoveryRoute() {
   const [attemptedSubmit, setAttemptedSubmit] = useState(false)
   const [watchlistFeedback, setWatchlistFeedback] = useState('')
   const [simulatedFunction, setSimulatedFunction] = useState('')
+  const [simulatedLedger, setSimulatedLedger] = useState<number | null>(null)
   const activeRequest = useRef<AbortController | null>(null)
   const [state, setState] = useState(() =>
     buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -329,6 +330,7 @@ export function DiscoveryRoute() {
         activeRequest.current?.abort()
         activeRequest.current = null
         setSimulatedFunction('')
+        setSimulatedLedger(null)
         setWatchlistFeedback('')
         setState(
           buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
@@ -371,6 +373,7 @@ export function DiscoveryRoute() {
       activeRequest.current?.abort()
       activeRequest.current = null
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({ status: 'empty', requestedKeyCount: 0 }),
       )
@@ -411,6 +414,7 @@ export function DiscoveryRoute() {
     const invocation = decodeInvocationPreview(requestedTransaction.trim())
     if (!invocation.ok && invocation.error === 'invalid_xdr') {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -424,6 +428,7 @@ export function DiscoveryRoute() {
       invocation.preview.contractId !== normalizedContractId
     ) {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -434,6 +439,7 @@ export function DiscoveryRoute() {
     }
     if (!invocation.ok && invocation.error === 'unsupported_transaction') {
       setSimulatedFunction('')
+      setSimulatedLedger(null)
       setState(
         buildDiscoveryLoadState({
           status: 'error',
@@ -448,6 +454,7 @@ export function DiscoveryRoute() {
     const network = useLensStore.getState().networkConfig
     activeRequest.current = controller
     setSimulatedFunction('')
+    setSimulatedLedger(null)
     setState(buildDiscoveryLoadState({ status: 'loading' }))
 
     try {
@@ -488,6 +495,7 @@ export function DiscoveryRoute() {
         arguments: inputState.arguments,
       })
       setSimulatedFunction(requestedFunctionName.trim())
+      setSimulatedLedger(result.latestLedger ?? null)
       setState(
         buildDiscoveryLoadState({
           status: keys.length > 0 ? 'success' : 'empty',
@@ -654,6 +662,24 @@ export function DiscoveryRoute() {
           </Button>
         </div>
       </form>
+
+      {simulatedFunction &&
+      (state.status === 'success' || state.status === 'empty') ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading size="sm" as="h2" className="font-mono text-white">
+            {simulatedFunction}
+          </Heading>
+          {simulatedLedger !== null ? (
+            <span
+              data-testid="simulation-ledger"
+              className="text-sm text-text-muted"
+            >
+              Ledger{' '}
+              <span className="font-mono text-white">#{simulatedLedger}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <DiscoveryStateView
         state={state}
