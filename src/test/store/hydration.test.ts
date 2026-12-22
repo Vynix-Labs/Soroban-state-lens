@@ -162,6 +162,22 @@ describe('LensStore Hydration', () => {
     expect(sanitized.C1[1]?.ledgerData).toEqual({})
   })
 
+  it('persists a renamed snapshot without changing its captured data', async () => {
+    const state = useLensStore.getState()
+    state.addSnapshot('C1', {}, 10, 'Original')
+    const original = state.getSnapshots('C1')[0]
+    state.renameSnapshot('C1', original.id, '  Release  ')
+    state.renameSnapshot('C1', original.id, '   ')
+    const saved = localStorage.getItem(NETWORK_CONFIG_STORAGE_KEY)
+    if (!saved) throw new Error('Snapshot state was not saved')
+    useLensStore.setState({ snapshots: {} })
+    localStorage.setItem(NETWORK_CONFIG_STORAGE_KEY, saved)
+    await useLensStore.persist.rehydrate()
+    expect(useLensStore.getState().getSnapshots('C1')[0]).toEqual({
+      ...original, label: 'Release',
+    })
+  })
+
   it('keeps valid siblings and marks unsupported snapshot entries incomplete', async () => {
     const valid = {
       key: 'valid',

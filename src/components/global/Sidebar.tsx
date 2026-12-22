@@ -45,6 +45,33 @@ function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
+function SnapshotLabelEditor({
+  label, onRename,
+}: { label: string; onRename: (label: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(label)
+  if (!editing) {
+    return <button type="button" className="text-text-muted text-xs" onClick={() => {
+      setValue(label)
+      setEditing(true)
+    }}>Rename</button>
+  }
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault()
+      const trimmed = value.trim()
+      if (!trimmed || trimmed.length > 80) return
+      onRename(trimmed)
+      setEditing(false)
+    }} className="flex flex-wrap gap-2">
+      <input aria-label="Snapshot label" value={value} maxLength={80}
+        onChange={(event) => setValue(event.currentTarget.value)} />
+      <button type="submit" disabled={!value.trim()}>Save</button>
+      <button type="button" onClick={() => setEditing(false)}>Cancel</button>
+    </form>
+  )
+}
+
 function captureActiveSnapshot(): void {
   const state = useLensStore.getState()
   const contractId = state.activeContractId
@@ -353,6 +380,7 @@ function HistoryPanel() {
   )
 
   const addSnapshot = useLensStore((state) => state.addSnapshot)
+  const renameSnapshot = useLensStore((state) => state.renameSnapshot)
   const removeSnapshot = useLensStore((state) => state.removeSnapshot)
   const clearSnapshots = useLensStore((state) => state.clearSnapshots)
   const [previousSnapshotId, setPreviousSnapshotId] = useState<string | null>(
@@ -759,6 +787,10 @@ function HistoryPanel() {
                     <span>{Object.keys(snap.ledgerData).length} keys</span>
                   </span>
                 </div>
+                <SnapshotLabelEditor
+                  label={snap.label || `Snapshot #${idx + 1}`}
+                  onRename={(label) => renameSnapshot(activeContractId, snap.id, label)}
+                />
                 <button
                   onClick={() =>
                     handleRemoveSnapshot(
