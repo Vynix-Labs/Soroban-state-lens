@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sidebar from '../../components/global/Sidebar'
 import { resetStore, useLensStore } from '../../store/lensStore'
@@ -79,6 +79,18 @@ describe('Sidebar History Panel', () => {
     fireEvent.click(screen.getByText('Swap comparison direction'))
     expect(screen.getByLabelText<HTMLSelectElement>('Compare from snapshot').value).toBe(second.id)
     expect(screen.getByLabelText<HTMLSelectElement>('Compare to snapshot').value).toBe(first.id)
+  })
+
+  it('resets comparison picks when the active contract changes', () => {
+    const state = useLensStore.getState()
+    state.setActiveContractId('C1')
+    for (let i = 0; i < 3; i++) state.addSnapshot('C1', {}, i + 1)
+    const captures = state.getSnapshots('C1')
+    render(<Sidebar open={true} onClose={vi.fn()} activeNavItem="history" />)
+    fireEvent.change(screen.getByLabelText('Compare from snapshot'), { target: { value: captures[0].id } })
+    act(() => state.setActiveContractId('C2'))
+    act(() => state.setActiveContractId('C1'))
+    expect(screen.getByLabelText<HTMLSelectElement>('Compare from snapshot').value).toBe(captures[1].id)
   })
 
   it('shows discarded entries beside the affected snapshot', () => {

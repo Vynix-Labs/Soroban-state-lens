@@ -921,6 +921,15 @@ const createWatchlistSlice = (
     return added
   },
 
+  restoreWatchlistItem: (item) => set((state) => {
+    const networkId = normalizeNetworkScopeId(state.networkConfig.networkId)
+    const items = state.watchlist[networkId]?.[item.contractId] ?? []
+    if (items.some((existing) => existing.keyPath === item.keyPath)) return state
+    return { watchlist: { ...state.watchlist, [networkId]: {
+      ...state.watchlist[networkId], [item.contractId]: [...items, item],
+    } } }
+  }),
+
   removeFromWatchlist: (contractId: string, keyPath: string) =>
     set((state) => {
       const normalizedContractId = contractId.trim()
