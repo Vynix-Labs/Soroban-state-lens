@@ -100,6 +100,7 @@ export interface ContractSnapshot {
   ledgerSequence: number
   ledgerData: Record<string, LedgerEntry>
   incomplete?: boolean
+  rejectedEntryCount?: number
   label?: string
 }
 
@@ -116,6 +117,7 @@ export interface SnapshotSlice {
     maxSnapshots?: number,
   ) => void
   getSnapshots: (contractId: string) => Array<ContractSnapshot>
+  renameSnapshot: (contractId: string, snapshotId: string, label: string) => void
   removeSnapshot: (contractId: string, snapshotId: string) => void
   clearSnapshots: (contractId: string) => void
 }

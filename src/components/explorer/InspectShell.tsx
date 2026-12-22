@@ -11,17 +11,19 @@ import { isContractId } from '../../lib/validation/isContractId'
 import { useLensStore } from '../../store/lensStore'
 import { ContractSpecLoadStatus } from '../../store/types'
 import { contractSpecKey } from '../../store/contractSpecSlice'
-import { buildInspectBreadcrumb } from './buildInspectBreadcrumb'
+import { buildInspectBreadcrumb, inspectAncestorPaths } from './buildInspectBreadcrumb'
 import { InspectorEnum } from './InspectorEnum'
 import { LocalDemoNotice } from './LocalDemoNotice'
 import type { LedgerEntry } from '../../store/types'
 import type { Node } from '../../types/node'
+import type { ContractSpecFunction } from '../../types/contract-spec'
 
 interface InspectShellProps {
   contractId: string
   normalizedContractId: string
   keyPath: string
   keyPathError?: string
+  explorerSearch?: { keys?: string; mode?: 'demo' | 'live' }
 }
 
 function isNodeLike(value: unknown): value is Node {
@@ -33,11 +35,36 @@ function isNodeLike(value: unknown): value is Node {
   )
 }
 
+function decodeXdrString(value: string | Uint8Array): string {
+  return typeof value === 'string'
+    ? value
+    : new TextDecoder('utf-8', { fatal: true }).decode(value)
+}
+
+function formatSpecType(type: ContractSpecFunction['outputs'][number]): string {
+  return type
+    .switch()
+    .name.replace(/^scSpecType/, '')
+    .toLowerCase()
+}
+
+function formatFunctionSignature(fn: ContractSpecFunction): string {
+  const inputs = fn.inputs
+    .map((input) => {
+      const name = decodeXdrString(input.name())
+      return `${name}: ${formatSpecType(input.type())}`
+    })
+    .join(', ')
+  const outputs = fn.outputs.map(formatSpecType).join(', ')
+  return `${fn.name}(${inputs}) -> ${outputs || 'void'}`
+}
+
 export function InspectShell({
   contractId,
   normalizedContractId,
   keyPath,
   keyPathError,
+  explorerSearch,
 }: InspectShellProps) {
   const addToWatchlist = useLensStore((state) => state.addToWatchlist)
   const autoLoadSpec = useLensStore((state) => state.preferences.autoLoadSpec)
@@ -150,6 +177,10 @@ export function InspectShell({
     [inspectedNode, keyPath],
   )
   const displayedFields = interpretedFields ?? rawFields
+  const callableFunctions =
+    contractSpec?.entries.filter(
+      (specEntry) => specEntry.kind === 'function',
+    ) ?? []
 
   useEffect(() => {
     if (!selectedStructName) return
@@ -239,6 +270,12 @@ export function InspectShell({
   }
 
   const breadcrumb = buildInspectBreadcrumb(contractId, keyPath)
+  const ancestorPaths = entry && isNodeLike(entry.value)
+    ? inspectAncestorPaths(entry.key, keyPath).filter((path) =>
+        Boolean(resolveNodeAtPath(entry.value as Node, entry.key, path)),
+      )
+    : []
+
 
   return (
     <div className="flex flex-col gap-6 p-6 lg:p-10 max-w-6xl mx-auto w-full">
@@ -258,10 +295,12 @@ export function InspectShell({
             to="/contracts/$contractId/explorer"
             params={{ contractId }}
             search={{
-              keys: '',
-              mode: isSampleContractId(normalizedContractId || contractId)
-                ? 'demo'
-                : 'live',
+              keys: explorerSearch?.keys ?? '',
+              mode:
+                explorerSearch?.mode ??
+                (isSampleContractId(normalizedContractId || contractId)
+                  ? 'demo'
+                  : 'live'),
             }}
             aria-label="Back to explorer"
             className="text-sm text-primary hover:underline font-mono whitespace-nowrap"
@@ -313,7 +352,7 @@ export function InspectShell({
                 : specLoadStatus === ContractSpecLoadStatus.ERROR
                   ? 'Retry spec load'
                   : hasSpec
-                    ? 'Reload spec'
+                    ? specSource?.kind === 'upload' ? 'Reload from network' : 'Reload spec'
                     : 'Load contract spec'}
             </Button>
           </div>
@@ -349,6 +388,11 @@ export function InspectShell({
               Spec load failed: {specLoadError}
             </p>
           ) : null}
+          {specSource?.kind === 'upload' && specLoadError && (
+            <p role="alert" className="text-sm text-red-400">
+              Network reload failed: {specLoadError}. The uploaded spec is still active.
+            </p>
+          )}
           {specLoadStatus === ContractSpecLoadStatus.SUCCESS && hasSpec ? (
             <div className="space-y-2 text-sm text-text-muted">
               <p>Contract spec loaded.</p>
@@ -386,6 +430,22 @@ export function InspectShell({
               )}
             </div>
           ) : null}
+          {callableFunctions.length > 0 ? (
+            <div className="space-y-2">
+              <Heading size="sm" as="h3" className="text-white">
+                Callable functions
+              </Heading>
+              <ul aria-label="Callable functions" className="space-y-2 text-sm">
+                {callableFunctions.map((fn) => (
+                  <li key={fn.name} className="rounded bg-surface-dark p-3">
+                    <code className="text-white font-mono break-all">
+                      {formatFunctionSignature(fn)}
+                    </code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {!isContractId(inspectedContractId) ? (
             <p className="text-sm text-text-muted">
               A valid contract ID is required to load its spec.
@@ -406,29 +466,50 @@ export function InspectShell({
         aria-label="Inspect breadcrumb"
         className="flex flex-wrap items-center gap-1 text-sm text-text-muted font-mono overflow-hidden"
       >
-        {breadcrumb.segments.map((segment, index) => {
-          const isLast = index === breadcrumb.segments.length - 1
-          return (
-            <span
-              key={`${index}-${segment.label}`}
-              className="flex items-center gap-1 min-w-0"
+        {ancestorPaths.length > 0 ? (
+          <>
+            <Link
+              to="/contracts/$contractId/explorer"
+              params={{ contractId }}
+              search={{ keys: '', mode: isSampleContractId(contractId) ? 'demo' : 'live' }}
+              className="text-primary"
             >
-              <span
-                title={segment.title ?? segment.label}
-                className={
-                  isLast
-                    ? 'text-white truncate max-w-[16rem]'
-                    : 'text-text-muted truncate max-w-[12rem]'
-                }
-              >
+              {breadcrumb.segments[0].label}
+            </Link>
+            {ancestorPaths.map((path, index) => {
+              const current = index === ancestorPaths.length - 1
+              const label = index === 0
+                ? buildInspectBreadcrumb('', path).segments.at(-1)?.label ?? path
+                : path.slice(path.lastIndexOf('.') + 1)
+              return (
+                <span key={path} className="flex items-center gap-1">
+                  <span aria-hidden="true">/</span>
+                  {current ? (
+                    <span aria-current="page" title={path}>{label}</span>
+                  ) : (
+                    <Link
+                      to="/contracts/$contractId/inspect/$keyPath"
+                      params={{ contractId, keyPath: path }}
+                      title={path}
+                      className="text-primary"
+                    >
+                      {label}
+                    </Link>
+                  )}
+                </span>
+              )
+            })}
+          </>
+        ) : (
+          <>{breadcrumb.segments.map((segment, index) => (
+            <span key={`${index}-${segment.label}`}>
+              {index > 0 ? ' / ' : ''}
+              <span aria-current={index === breadcrumb.segments.length - 1 ? 'page' : undefined} title={segment.title ?? segment.label}>
                 {segment.label}
               </span>
-              {!isLast ? (
-                <span className="text-text-muted shrink-0">/</span>
-              ) : null}
             </span>
-          )
-        })}
+          ))}</>
+        )}
       </nav>
 
       {keyPathError ? (
